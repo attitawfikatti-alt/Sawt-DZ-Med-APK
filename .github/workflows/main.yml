@@ -1,3 +1,4 @@
+
 name: Build Sawt-DZ Med APK
 
 on:
@@ -13,16 +14,18 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK & NDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install NDK 25.2.9519653
-        run: sdkmanager "ndk;25.2.9519653"
+      - name: Accept Android Licenses and Install NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "ndk;25.2.9519653"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
