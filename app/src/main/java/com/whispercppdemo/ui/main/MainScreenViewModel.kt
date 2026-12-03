@@ -59,6 +59,9 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     val clinicQueue = mutableStateListOf<MedicalAnalysisResult>()
 
     private val internalModelsDir = File(application.filesDir, "models")
+    private val dbHelper = ClinicDatabaseHelper(application)
+    var exportStatusMessage by mutableStateOf<String?>(null)
+        private set
     private val recorder = Recorder()
     private var whisperContext: WhisperContext? = null
     private var mediaPlayer: MediaPlayer? = null
@@ -66,6 +69,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     private var lexiconRoot: JSONObject? = null
 
     init {
+        clinicQueue.addAll(dbHelper.getAllAppointments())
         viewModelScope.launch {
             loadLexicon()
             loadSawtDzModel()
@@ -244,6 +248,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 val analysis = analyzeDarijaTranscript(rawText, elapsed)
                 withContext(Dispatchers.Main) {
                     latestAnalysis = analysis
+                    dbHelper.insertAppointment(analysis)
                     clinicQueue.add(0, analysis)
                 }
                 printMessage("[$elapsed ms] المريض: $rawText\n")
@@ -389,8 +394,27 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     }
 
     fun clearQueue() {
+        dbHelper.clearAllAppointments()
         clinicQueue.clear()
         latestAnalysis = null
+        exportStatusMessage = "تم مسح السجل المحفوظ."
+    }
+
+    fun exportAppointmentsCsv() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val exportDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Sawt-DZ-Med-Reports")
+                val fallbackDir = File(application.getExternalFilesDir(null), "Reports")
+                val file = try { dbHelper.exportToCsv(exportDir) } catch (_: Exception) { dbHelper.exportToCsv(fallbackDir) }
+                withContext(Dispatchers.Main) {
+                    exportStatusMessage = "تم تصدير الملف: ${file.absolutePath}"
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    exportStatusMessage = "فشل التصدير: ${e.localizedMessage}"
+                }
+            }
+        }
     }
 
     override fun onCleared() {

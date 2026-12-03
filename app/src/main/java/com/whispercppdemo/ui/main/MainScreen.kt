@@ -253,9 +253,19 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
-                            TextButton(onClick = { viewModel.clearQueue() }) {
-                                Text("مسح السجل", color = Color(0xFFC62828), fontSize = 12.sp)
+                            Row {
+                                TextButton(onClick = { viewModel.exportAppointmentsCsv() }) {
+                                    Text("تصدير Excel", color = Color(0xFF1B5E20), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                                TextButton(onClick = { viewModel.clearQueue() }) {
+                                    Text("مسح", color = Color(0xFFC62828), fontSize = 12.sp)
+                                }
                             }
+                        }
+                    }
+                    viewModel.exportStatusMessage?.let { status ->
+                        item {
+                            Text(text = status, color = Color(0xFF1B5E20), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     items(viewModel.clinicQueue) { item ->
