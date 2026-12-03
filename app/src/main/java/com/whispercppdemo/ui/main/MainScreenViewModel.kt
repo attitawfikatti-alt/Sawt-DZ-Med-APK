@@ -1,64 +1,74 @@
 package com.whispercppdemo.ui.main
 
 import android.app.Application
-import android.content.Context
 import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Environment
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.whispercpp.whisper.WhisperContext
 import com.whispercppdemo.media.decodeWaveFile
 import com.whispercppdemo.recorder.Recorder
-import com.whispercpp.whisper.WhisperContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private const val LOG_TAG = "MainScreenViewModel"
+private const val LOG_TAG = "SawtDZMedViewModel"
+private const val MODEL_FILENAME = "ggml-whisper-sawt-dz-v4-q5_1.bin"
+
+data class MedicalAnalysisResult(
+    val rawTranscript: String,
+    val detectedSymptoms: List<String>,
+    val specialty: String,
+    val triageLevel: String,
+    val triageScore: Int,
+    val intentLabel: String,
+    val timeModifier: String,
+    val timestamp: String,
+    val inferenceMs: Long
+)
 
 class MainScreenViewModel(private val application: Application) : ViewModel() {
     var canTranscribe by mutableStateOf(false)
         private set
-    var dataLog by mutableStateOf("")
-        private set
     var isRecording by mutableStateOf(false)
         private set
+    var isModelLoaded by mutableStateOf(false)
+        private set
+    var modelStatusText by mutableStateOf("جاري البحث عن نموذج Sawt-DZ v4...")
+        private set
+    var dataLog by mutableStateOf("")
+        private set
+    var latestAnalysis by mutableStateOf<MedicalAnalysisResult?>(null)
+        private set
 
-    private val modelsPath = File(application.filesDir, "models")
-    private val samplesPath = File(application.filesDir, "samples")
-    private var recorder: Recorder = Recorder()
-    private var whisperContext: com.whispercpp.whisper.WhisperContext? = null
+    val clinicQueue = mutableStateListOf<MedicalAnalysisResult>()
+
+    private val internalModelsDir = File(application.filesDir, "models")
+    private val recorder = Recorder()
+    private var whisperContext: WhisperContext? = null
     private var mediaPlayer: MediaPlayer? = null
     private var recordedFile: File? = null
+    private var lexiconRoot: JSONObject? = null
 
     init {
         viewModelScope.launch {
-            printSystemInfo()
-            loadData()
-        }
-    }
-
-    private suspend fun printSystemInfo() {
-        printMessage(String.format("System Info: %s\n", com.whispercpp.whisper.WhisperContext.getSystemInfo()))
-    }
-
-    private suspend fun loadData() {
-        printMessage("Loading data...\n")
-        try {
-            copyAssets()
-            loadBaseModel()
-            canTranscribe = true
-        } catch (e: Exception) {
-            Log.w(LOG_TAG, e)
-            printMessage("${e.localizedMessage}\n")
+            loadLexicon()
+            loadSawtDzModel()
         }
     }
 
@@ -66,92 +76,123 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
         dataLog += msg
     }
 
-    private suspend fun copyAssets() = withContext(Dispatchers.IO) {
-        modelsPath.mkdirs()
-        samplesPath.mkdirs()
-        //application.copyData("models", modelsPath, ::printMessage)
-        application.copyData("samples", samplesPath, ::printMessage)
-        printMessage("All data copied to working directory.\n")
+    private suspend fun loadLexicon() = withContext(Dispatchers.IO) {
+        try {
+            val jsonStr = application.assets.open("sawt_dz_med_lexicon.json")
+                .bufferedReader()
+                .use { it.readText() }
+            lexiconRoot = JSONObject(jsonStr)
+            printMessage("تم تحميل القاموس الطبي للدارجة الجزائرية بنجاح.\n")
+        } catch (e: Exception) {
+            Log.e(LOG_TAG, "Failed to load lexicon", e)
+            printMessage("تنبيه: تعذر قراءة القاموس الطبي (${e.localizedMessage})\n")
+        }
     }
 
-    private suspend fun loadBaseModel() = withContext(Dispatchers.IO) {
-        printMessage("Loading model...\n")
-        val models = application.assets.list("models/")
-        if (models != null) {
-            whisperContext = com.whispercpp.whisper.WhisperContext.createContextFromAsset(application.assets, "models/" + models[0])
-            printMessage("Loaded model ${models[0]}.\n")
+    fun reloadModelFromStorage() {
+        viewModelScope.launch {
+            loadSawtDzModel()
+        }
+    }
+
+    private suspend fun loadSawtDzModel() = withContext(Dispatchers.IO) {
+        withContext(Dispatchers.Main) {
+            canTranscribe = false
+            isModelLoaded = false
+            modelStatusText = "جاري تحميل نموذج Sawt-DZ v4..."
         }
 
-        //val firstModel = modelsPath.listFiles()!!.first()
-        //whisperContext = WhisperContext.createContextFromFile(firstModel.absolutePath)
-    }
+        try {
+            internalModelsDir.mkdirs()
+            val internalModel = File(internalModelsDir, MODEL_FILENAME)
+            val externalSdModel = File(Environment.getExternalStorageDirectory(), "Sawt-DZ-Med/models/$MODEL_FILENAME")
+            val directSdModel = File("/sdcard/Sawt-DZ-Med/models/$MODEL_FILENAME")
 
-    fun benchmark() = viewModelScope.launch {
-        runBenchmark(6)
-    }
+            val targetFile: File? = when {
+                internalModel.exists() && internalModel.length() > 10_000_000L -> internalModel
+                externalSdModel.exists() && externalSdModel.canRead() -> externalSdModel
+                directSdModel.exists() && directSdModel.canRead() -> directSdModel
+                else -> null
+            }
 
-    fun transcribeSample() = viewModelScope.launch {
-        transcribeAudio(getFirstSample())
-    }
-
-    private suspend fun runBenchmark(nthreads: Int) {
-        if (!canTranscribe) {
-            return
+            if (targetFile != null) {
+                whisperContext?.release()
+                whisperContext = WhisperContext.createContextFromFile(targetFile.absolutePath)
+                withContext(Dispatchers.Main) {
+                    isModelLoaded = true
+                    canTranscribe = true
+                    modelStatusText = "النموذج متصل: Sawt-DZ v4 (${targetFile.length() / (1024 * 1024)} MB)"
+                }
+                printMessage("تم تحميل النموذج بنجاح من: ${targetFile.absolutePath}\n")
+            } else {
+                withContext(Dispatchers.Main) {
+                    isModelLoaded = false
+                    canTranscribe = false
+                    modelStatusText = "يرجى اختيار ملف النموذج (v4) من الذاكرة"
+                }
+                printMessage("لم يتم العثور على النموذج في /sdcard/Sawt-DZ-Med/models/ أو لا توجد صلاحية وصول. استخدم زر اختيار النموذج.\n")
+            }
+        } catch (e: Exception) {
+            Log.e(LOG_TAG, "Error loading model", e)
+            withContext(Dispatchers.Main) {
+                isModelLoaded = false
+                canTranscribe = false
+                modelStatusText = "تعذر فتح النموذج — اضغط لاختياره يدوياً"
+            }
+            printMessage("خطأ في تحميل النموذج: ${e.localizedMessage}\n")
         }
-
-        canTranscribe = false
-
-        printMessage("Running benchmark. This will take minutes...\n")
-        whisperContext?.benchMemory(nthreads)?.let{ printMessage(it) }
-        printMessage("\n")
-        whisperContext?.benchGgmlMulMat(nthreads)?.let{ printMessage(it) }
-
-        canTranscribe = true
     }
 
-    private suspend fun getFirstSample(): File = withContext(Dispatchers.IO) {
-        samplesPath.listFiles()!!.first()
+    fun importModelFromUri(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            withContext(Dispatchers.Main) {
+                canTranscribe = false
+                modelStatusText = "جاري نسخ وتجهيز نموذج Sawt-DZ v4..."
+            }
+            try {
+                internalModelsDir.mkdirs()
+                val destFile = File(internalModelsDir, MODEL_FILENAME)
+                application.contentResolver.openInputStream(uri)?.use { input ->
+                    destFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                loadSawtDzModel()
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Failed importing model URI", e)
+                withContext(Dispatchers.Main) {
+                    modelStatusText = "فشل استيراد ملف النموذج"
+                }
+                printMessage("فشل استيراد النموذج: ${e.localizedMessage}\n")
+            }
+        }
     }
 
-    private suspend fun readAudioSamples(file: File): FloatArray = withContext(Dispatchers.IO) {
-        stopPlayback()
-        startPlayback(file)
-        return@withContext decodeWaveFile(file)
+    fun playPrompt(promptName: String) {
+        viewModelScope.launch(Dispatchers.Main) {
+            try {
+                stopPlayback()
+                val afd = application.assets.openFd("prompts/$promptName")
+                mediaPlayer = MediaPlayer().apply {
+                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    afd.close()
+                    prepare()
+                    start()
+                }
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Error playing prompt $promptName", e)
+                printMessage("تعذر تشغيل الصوت ($promptName): ${e.localizedMessage}\n")
+            }
+        }
     }
 
     private suspend fun stopPlayback() = withContext(Dispatchers.Main) {
-        mediaPlayer?.stop()
+        try {
+            mediaPlayer?.stop()
+        } catch (_: Exception) {
+        }
         mediaPlayer?.release()
         mediaPlayer = null
-    }
-
-    private suspend fun startPlayback(file: File) = withContext(Dispatchers.Main) {
-        mediaPlayer = MediaPlayer.create(application, file.absolutePath.toUri())
-        mediaPlayer?.start()
-    }
-
-    private suspend fun transcribeAudio(file: File) {
-        if (!canTranscribe) {
-            return
-        }
-
-        canTranscribe = false
-
-        try {
-            printMessage("Reading wave samples... ")
-            val data = readAudioSamples(file)
-            printMessage("${data.size / (16000 / 1000)} ms\n")
-            printMessage("Transcribing data...\n")
-            val start = System.currentTimeMillis()
-            val text = whisperContext?.transcribeData(data)
-            val elapsed = System.currentTimeMillis() - start
-            printMessage("Done ($elapsed ms): \n$text\n")
-        } catch (e: Exception) {
-            Log.w(LOG_TAG, e)
-            printMessage("${e.localizedMessage}\n")
-        }
-
-        canTranscribe = true
     }
 
     fun toggleRecord() = viewModelScope.launch {
@@ -162,27 +203,194 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 recordedFile?.let { transcribeAudio(it) }
             } else {
                 stopPlayback()
-                val file = getTempFileForRecording()
+                val file = withContext(Dispatchers.IO) {
+                    File.createTempFile("patient_call_", ".wav", application.cacheDir)
+                }
                 recorder.startRecording(file) { e ->
-                    viewModelScope.launch {
-                        withContext(Dispatchers.Main) {
-                            printMessage("${e.localizedMessage}\n")
-                            isRecording = false
-                        }
+                    viewModelScope.launch(Dispatchers.Main) {
+                        printMessage("خطأ في التسجيل: ${e.localizedMessage}\n")
+                        isRecording = false
                     }
                 }
                 isRecording = true
                 recordedFile = file
             }
         } catch (e: Exception) {
-            Log.w(LOG_TAG, e)
-            printMessage("${e.localizedMessage}\n")
+            Log.e(LOG_TAG, "Recording error", e)
+            printMessage("خطأ: ${e.localizedMessage}\n")
             isRecording = false
         }
     }
 
-    private suspend fun getTempFileForRecording() = withContext(Dispatchers.IO) {
-        File.createTempFile("recording", "wav")
+    private suspend fun transcribeAudio(file: File) {
+        if (!canTranscribe || whisperContext == null) return
+        canTranscribe = false
+        try {
+            val samples = withContext(Dispatchers.IO) { decodeWaveFile(file) }
+            if (samples.isEmpty()) {
+                printMessage("التسجيل الصوتي فارغ.\n")
+                canTranscribe = true
+                return
+            }
+
+            val start = System.currentTimeMillis()
+            val rawText = whisperContext?.transcribeData(samples)?.trim() ?: ""
+            val elapsed = System.currentTimeMillis() - start
+
+            if (rawText.isBlank() || rawText.contains("[BLANK_AUDIO]")) {
+                printMessage("لم يتم التقاط كلام واضح — تشغيل رسالة إعادة الطلب.\n")
+                playPrompt("repeat.mp3")
+            } else {
+                val analysis = analyzeDarijaTranscript(rawText, elapsed)
+                withContext(Dispatchers.Main) {
+                    latestAnalysis = analysis
+                    clinicQueue.add(0, analysis)
+                }
+                printMessage("[$elapsed ms] المريض: $rawText\n")
+                if (analysis.triageScore >= 4) {
+                    playPrompt("urgent.mp3")
+                } else {
+                    playPrompt("confirm.mp3")
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(LOG_TAG, "Transcription error", e)
+            printMessage("خطأ في التفريغ الصوتي: ${e.localizedMessage}\n")
+        } finally {
+            canTranscribe = true
+        }
+    }
+
+    private fun normalizeArabicDarija(input: String): String {
+        return input
+            .replace(Regex("[أإآ]"), "ا")
+            .replace("ة", "ه")
+            .replace("ى", "ي")
+            .replace(Regex("[\\u064B-\\u065F]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    private fun analyzeDarijaTranscript(transcript: String, elapsedMs: Long): MedicalAnalysisResult {
+        val normText = normalizeArabicDarija(transcript)
+        val matchedSymptoms = mutableListOf<String>()
+        var highestScore = 1
+        var highestTriage = "ROUTINE"
+        var detectedSpecialty = "طب عام (Médecine Générale)"
+
+        val root = lexiconRoot
+        if (root != null) {
+            val symptomsArray = root.optJSONArray("symptoms_and_conditions")
+            if (symptomsArray != null) {
+                for (i in 0 until symptomsArray.length()) {
+                    val item = symptomsArray.getJSONObject(i)
+                    val termAr = item.optString("medical_term_ar")
+                    val specialty = item.optString("specialty")
+                    val triage = item.optString("triage_level", "ROUTINE")
+                    val score = item.optInt("triage_score", 1)
+
+                    var matched = false
+                    val keywords = item.optJSONArray("keywords")
+                    if (keywords != null) {
+                        for (k in 0 until keywords.length()) {
+                            if (normText.contains(normalizeArabicDarija(keywords.getString(k)))) {
+                                matched = true
+                                break
+                            }
+                        }
+                    }
+                    if (!matched) {
+                        val variants = item.optJSONArray("phonetic_variants")
+                        if (variants != null) {
+                            for (v in 0 until variants.length()) {
+                                if (normText.contains(normalizeArabicDarija(variants.getString(v)))) {
+                                    matched = true
+                                    break
+                                }
+                            }
+                        }
+                    }
+
+                    if (matched) {
+                        matchedSymptoms.add(termAr)
+                        if (score > highestScore) {
+                            highestScore = score
+                            highestTriage = triage
+                            detectedSpecialty = specialty
+                        }
+                    }
+                }
+            }
+
+            val intentsObj = root.optJSONObject("administrative_intents")
+            var intentLabel = "استفسار عام"
+            var timeModifier = "غير محدد"
+
+            if (intentsObj != null) {
+                fun matchesCategory(key: String): Boolean {
+                    val arr = intentsObj.optJSONArray(key) ?: return false
+                    for (i in 0 until arr.length()) {
+                        if (normText.contains(normalizeArabicDarija(arr.getString(i)))) return true
+                    }
+                    return false
+                }
+
+                if (matchesCategory("URGENCY_MODIFIERS") && highestScore < 4) {
+                    highestScore = 4
+                    highestTriage = "MODERATE_TO_URGENT"
+                }
+
+                intentLabel = when {
+                    matchesCategory("BOOK_APPOINTMENT") -> "حجز موعد جديد"
+                    matchesCategory("FOLLOW_UP") -> "مراجعة / كونترول"
+                    matchesCategory("LAB_AND_IMAGING") -> "عرض تحاليل / أشعة"
+                    matchesCategory("PRESCRIPTION") -> "تجديد وصفة طبية"
+                    else -> "استشارة / فحص"
+                }
+
+                val timesArr = intentsObj.optJSONArray("TIME_MODIFIERS")
+                if (timesArr != null) {
+                    for (i in 0 until timesArr.length()) {
+                        val rawTime = timesArr.getString(i)
+                        if (normText.contains(normalizeArabicDarija(rawTime))) {
+                            timeModifier = rawTime
+                            break
+                        }
+                    }
+                }
+            }
+
+            val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            return MedicalAnalysisResult(
+                rawTranscript = transcript,
+                detectedSymptoms = if (matchedSymptoms.isEmpty()) listOf("فحص عام") else matchedSymptoms,
+                specialty = detectedSpecialty,
+                triageLevel = highestTriage,
+                triageScore = highestScore,
+                intentLabel = intentLabel,
+                timeModifier = timeModifier,
+                timestamp = now,
+                inferenceMs = elapsedMs
+            )
+        }
+
+        val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        return MedicalAnalysisResult(
+            rawTranscript = transcript,
+            detectedSymptoms = listOf("فحص عام"),
+            specialty = "طب عام",
+            triageLevel = "ROUTINE",
+            triageScore = 1,
+            intentLabel = "استشارة",
+            timeModifier = "غير محدد",
+            timestamp = now,
+            inferenceMs = elapsedMs
+        )
+    }
+
+    fun clearQueue() {
+        clinicQueue.clear()
+        latestAnalysis = null
     }
 
     override fun onCleared() {
@@ -201,25 +409,5 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 MainScreenViewModel(application)
             }
         }
-    }
-}
-
-private suspend fun Context.copyData(
-    assetDirName: String,
-    destDir: File,
-    printMessage: suspend (String) -> Unit
-) = withContext(Dispatchers.IO) {
-    assets.list(assetDirName)?.forEach { name ->
-        val assetPath = "$assetDirName/$name"
-        Log.v(LOG_TAG, "Processing $assetPath...")
-        val destination = File(destDir, name)
-        Log.v(LOG_TAG, "Copying $assetPath to $destination...")
-        printMessage("Copying $name...\n")
-        assets.open(assetPath).use { input ->
-            destination.outputStream().use { output ->
-                input.copyTo(output)
-            }
-        }
-        Log.v(LOG_TAG, "Copied $assetPath to $destination")
     }
 }
