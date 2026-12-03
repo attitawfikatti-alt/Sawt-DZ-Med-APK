@@ -1,0 +1,627 @@
+{
+  "metadata": {
+    "project": "Sawt-DZ Med",
+    "version": "1.0.0",
+    "language": "ar-DZ",
+    "description": "Algerian Darija Medical Lexicon for Fuzzy Matching, Triage, and Intent Classification",
+    "normalization_rules": {
+      "alef_variants": [
+        "أ",
+        "إ",
+        "آ",
+        "ا"
+      ],
+      "teh_marbuta": {
+        "ة": "ه"
+      },
+      "phonetic_substitutions": [
+        [
+          "ق",
+          "غ",
+          "ك",
+          "ج"
+        ],
+        [
+          "ت",
+          "ط"
+        ],
+        [
+          "س",
+          "ص"
+        ],
+        [
+          "ذ",
+          "د",
+          "ز"
+        ]
+      ]
+    }
+  },
+  "symptoms_and_conditions": [
+    {
+      "id": "SYM_001",
+      "category": "Cardiovascular",
+      "medical_term_ar": "ألم صدري / خفقان",
+      "medical_term_fr": "Douleur thoracique / Palpitations",
+      "specialty": "Cardiologie",
+      "triage_level": "URGENT",
+      "triage_score": 5,
+      "keywords": [
+        "سطر في الصدر",
+        "حريق في الصدر",
+        "قلبي يزير",
+        "قلبي يضرب بالخف",
+        "وجع القلب"
+      ],
+      "phonetic_variants": [
+        "صطر في الصدر",
+        "قلبي يزير عليا",
+        "قلبي يخبط",
+        "لاكريز كاردياك",
+        "صدري يوجعني",
+        "وجيعة في صدري",
+        "وجيعة كبيرة في صدري",
+        "ضيقة في التنفس",
+        "ضيق التنفس"
+      ]
+    },
+    {
+      "id": "SYM_002",
+      "category": "Respiratory",
+      "medical_term_ar": "ضيق التنفس / نوبة ربو",
+      "medical_term_fr": "Dyspnée / Crise d'asthme",
+      "specialty": "Pneumologie / Urgences",
+      "triage_level": "URGENT",
+      "triage_score": 5,
+      "keywords": [
+        "النفس ضاق",
+        "مخنوق",
+        "ننهج",
+        "الربو",
+        "الضيقة"
+      ],
+      "phonetic_variants": [
+        "النفس ضاق عليا",
+        "ما نقدرش نتنفس",
+        "لاكريز تاع الربو",
+        "لازم",
+        "صدري مغلوق"
+      ]
+    },
+    {
+      "id": "SYM_003",
+      "category": "General / Neurological",
+      "medical_term_ar": "دوار / إغماء وشيك",
+      "medical_term_fr": "Vertige / Lipothymie",
+      "specialty": "Médecine Générale / Neurologie",
+      "triage_level": "MODERATE_TO_URGENT",
+      "triage_score": 4,
+      "keywords": [
+        "دايخ",
+        "الدوخة",
+        "عيني يظلامو",
+        "راح نطيح",
+        "فشلان"
+      ],
+      "phonetic_variants": [
+        "راسي يدور",
+        "لوفيرتيج",
+        "سخفان",
+        "عينيا يضلامو",
+        "طحت"
+      ]
+    },
+    {
+      "id": "SYM_004",
+      "category": "General",
+      "medical_term_ar": "حمى / قشعريرة",
+      "medical_term_fr": "Fièvre / Frissons",
+      "specialty": "Médecine Générale / Pédiatrie",
+      "triage_level": "MODERATE",
+      "triage_score": 3,
+      "keywords": [
+        "السخانة طالعة",
+        "محموم",
+        "نرعش بالبرد",
+        "الحمى"
+      ],
+      "phonetic_variants": [
+        "الفيفرا",
+        "لافيافر",
+        "سخانة كبيرة",
+        "جسمي شاعل",
+        "نترعد",
+        "يسخن بزاف",
+        "عنده السعلة",
+        "عندو السعلة"
+      ]
+    },
+    {
+      "id": "SYM_005",
+      "category": "Cardiovascular",
+      "medical_term_ar": "ارتفاع أو انخفاض ضغط الدم",
+      "medical_term_fr": "Hypertension / Hypotension",
+      "specialty": "Médecine Générale / Cardiologie",
+      "triage_level": "MODERATE_TO_URGENT",
+      "triage_score": 4,
+      "keywords": [
+        "الطونسيو طالعة",
+        "الطونسيو هابطة",
+        "ضغط الدم"
+      ],
+      "phonetic_variants": [
+        "لاطونسيو",
+        "لاطونسيون",
+        "راسي يسطر من اللور",
+        "طونسيو",
+        "الدم طالع"
+      ]
+    },
+    {
+      "id": "SYM_006",
+      "category": "Gastrointestinal",
+      "medical_term_ar": "آلام البطن / انتفاخ القولون",
+      "medical_term_fr": "Douleurs abdominales / Ballonnements",
+      "specialty": "Gastro-entérologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "كرشي توجعني",
+        "المصران",
+        "منفوخ",
+        "الغازات"
+      ],
+      "phonetic_variants": [
+        "لي غاز",
+        "مصراني",
+        "الكولون",
+        "وجع الكرش",
+        "سطر في كرشي"
+      ]
+    },
+    {
+      "id": "SYM_007",
+      "category": "Gastrointestinal",
+      "medical_term_ar": "ارتجاع مريئي / حموضة",
+      "medical_term_fr": "Reflux gastro-œsophagien / Pyrosis",
+      "specialty": "Gastro-entérologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "الجير",
+        "الحرقة في المعدة",
+        "القلب يطلع"
+      ],
+      "phonetic_variants": [
+        "ليسطوما",
+        "معدتي تحرقني",
+        "الحموضة",
+        "الجير يطلع"
+      ]
+    },
+    {
+      "id": "SYM_008",
+      "category": "Gastrointestinal",
+      "medical_term_ar": "غثيان / قيء",
+      "medical_term_fr": "Nausées / Vomissements",
+      "specialty": "Médecine Générale / Gastro-entérologie",
+      "triage_level": "MODERATE",
+      "triage_score": 3,
+      "keywords": [
+        "الردان",
+        "نتقيأ",
+        "قلبي يلعب"
+      ],
+      "phonetic_variants": [
+        "نتقيا",
+        "القي",
+        "نرد",
+        "قلبي يغلي",
+        "لانوزي"
+      ]
+    },
+    {
+      "id": "SYM_009",
+      "category": "Gastrointestinal",
+      "medical_term_ar": "إسهال",
+      "medical_term_fr": "Diarrhée",
+      "specialty": "Médecine Générale / Pédiatrie",
+      "triage_level": "MODERATE",
+      "triage_score": 3,
+      "keywords": [
+        "الكشة",
+        "كرشي جارية",
+        "إسهال"
+      ],
+      "phonetic_variants": [
+        "لا دياري",
+        "لادياري",
+        "كرشي مطلوقة",
+        "الجريان"
+      ]
+    },
+    {
+      "id": "SYM_010",
+      "category": "Gastrointestinal",
+      "medical_term_ar": "إمساك",
+      "medical_term_fr": "Constipation",
+      "specialty": "Gastro-entérologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 1,
+      "keywords": [
+        "القبض",
+        "كرشي يابسة",
+        "ما نخرجش"
+      ],
+      "phonetic_variants": [
+        "كونستيباسيون",
+        "كرشي محبوسة",
+        "القبظ"
+      ]
+    },
+    {
+      "id": "SYM_011",
+      "category": "Gastrointestinal / Surgery",
+      "medical_term_ar": "مغص مراري",
+      "medical_term_fr": "Colique hépatique",
+      "specialty": "Chirurgie Générale / Gastro-entérologie",
+      "triage_level": "MODERATE_TO_URGENT",
+      "triage_score": 4,
+      "keywords": [
+        "المرارة",
+        "سطر تحت الضلوع"
+      ],
+      "phonetic_variants": [
+        "المراره",
+        "سطر في الجنب الأيمن",
+        "لا فيزيكول"
+      ]
+    },
+    {
+      "id": "SYM_012",
+      "category": "ORL",
+      "medical_term_ar": "التهاب اللوزتين / الحلق",
+      "medical_term_fr": "Angine / Pharyngite",
+      "specialty": "ORL",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "القراجم",
+        "حنجرتي توجعني",
+        "ما نقدرش نبلع"
+      ],
+      "phonetic_variants": [
+        "الغراجم",
+        "ليزانجين",
+        "قراجمي منفوخين",
+        "حلقي يوجعني"
+      ]
+    },
+    {
+      "id": "SYM_013",
+      "category": "Respiratory / ORL",
+      "medical_term_ar": "سعال جاف أو منتج",
+      "medical_term_fr": "Toux sèche / Toux grasse",
+      "specialty": "Médecine Générale / Pneumologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "السعلة ناشفة",
+        "السعلة بالبلغم",
+        "نكح",
+        "التنخيمة"
+      ],
+      "phonetic_variants": [
+        "نسعل",
+        "الكحة",
+        "السعلة",
+        "التنخيمه",
+        "يسخن بزاف",
+        "عنده السعلة",
+        "عندو السعلة"
+      ]
+    },
+    {
+      "id": "SYM_014",
+      "category": "ORL",
+      "medical_term_ar": "التهاب الأنف / إنفلونزا",
+      "medical_term_fr": "Rhinite / Syndrome grippal",
+      "specialty": "Médecine Générale",
+      "triage_level": "ROUTINE",
+      "triage_score": 1,
+      "keywords": [
+        "نيفي يسيل",
+        "الزكام",
+        "الرواح"
+      ],
+      "phonetic_variants": [
+        "لاغريب",
+        "نيفي مغلوق",
+        "مروح",
+        "ضربني البرد"
+      ]
+    },
+    {
+      "id": "SYM_015",
+      "category": "ORL",
+      "medical_term_ar": "ألم الأذن / طنين",
+      "medical_term_fr": "Otalgie / Acouphènes",
+      "specialty": "ORL",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "وذني تسطر",
+        "وذني تصفر",
+        "ما نسمعش مليح"
+      ],
+      "phonetic_variants": [
+        "ودني توجعني",
+        "ليزوتيت",
+        "وذني مسدودة",
+        "تصفار في الوذن"
+      ]
+    },
+    {
+      "id": "SYM_016",
+      "category": "ORL",
+      "medical_term_ar": "التهاب الجيوب الأنفية",
+      "medical_term_fr": "Sinusite",
+      "specialty": "ORL",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "الجيوب الأنفية",
+        "راسي من القدام يوجعني"
+      ],
+      "phonetic_variants": [
+        "لاسينيزيت",
+        "سينيزيت",
+        "راسي يسطر كي نطبس"
+      ]
+    },
+    {
+      "id": "SYM_017",
+      "category": "Rheumatology / Orthopedics",
+      "medical_term_ar": "ألم أسفل الظهر",
+      "medical_term_fr": "Lombalgie",
+      "specialty": "Rhumatologie / Orthopédie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "ظهري مقسوم",
+        "سطر في أسفل الظهر",
+        "ضهري يوجعني"
+      ],
+      "phonetic_variants": [
+        "لومباغو",
+        "ضهري",
+        "ظهري معكوس",
+        "سطر في الضهر"
+      ]
+    },
+    {
+      "id": "SYM_018",
+      "category": "Neurology / Orthopedics",
+      "medical_term_ar": "ألم العصب الوركي",
+      "medical_term_fr": "Sciatique",
+      "specialty": "Neurologie / Rhumatologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "عرق النسا",
+        "سطر هابط مع رجلي"
+      ],
+      "phonetic_variants": [
+        "لاسيتيك",
+        "سيتيك",
+        "عرق النسا يسطر"
+      ]
+    },
+    {
+      "id": "SYM_019",
+      "category": "Rheumatology",
+      "medical_term_ar": "التهاب المفاصل / تورم",
+      "medical_term_fr": "Arthralgie / Arthrite",
+      "specialty": "Rhumatologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "مفاصلي يوجعوني",
+        "الروماتيزم",
+        "ركبتي منفوخة"
+      ],
+      "phonetic_variants": [
+        "لارطروز",
+        "لارتريت",
+        "البرودة في العظام",
+        "ركايبي"
+      ]
+    },
+    {
+      "id": "SYM_020",
+      "category": "Neurology",
+      "medical_term_ar": "الصداع النصفي",
+      "medical_term_fr": "Migraine",
+      "specialty": "Neurologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "الشقيقة",
+        "راسي يسطر من جهة وحدة"
+      ],
+      "phonetic_variants": [
+        "الميغران",
+        "لاميغران",
+        "الشقيقه",
+        "تسطار الراس"
+      ]
+    },
+    {
+      "id": "SYM_021",
+      "category": "Neurology",
+      "medical_term_ar": "خدر / تنميل عصبي",
+      "medical_term_fr": "Paresthésie",
+      "specialty": "Neurologie",
+      "triage_level": "MODERATE",
+      "triage_score": 3,
+      "keywords": [
+        "تنميل في يدي",
+        "رجلي ترقد",
+        "التسطار تاع الأعصاب"
+      ],
+      "phonetic_variants": [
+        "يدي منملة",
+        "رجلي منملة",
+        "لي فورمي"
+      ]
+    },
+    {
+      "id": "SYM_022",
+      "category": "Endocrinology",
+      "medical_term_ar": "فرط أو نقص سكر الدم",
+      "medical_term_fr": "Hyperglycémie / Hypoglycémie",
+      "specialty": "Endocrinologie / Diabétologie",
+      "triage_level": "MODERATE_TO_URGENT",
+      "triage_score": 4,
+      "keywords": [
+        "السكر طالع",
+        "هبطلي السكر"
+      ],
+      "phonetic_variants": [
+        "ليبوغليسيمي",
+        "لاديا بيت",
+        "الديابيت",
+        "السكر هابط"
+      ]
+    },
+    {
+      "id": "SYM_023",
+      "category": "Urology",
+      "medical_term_ar": "التهاب المسالك البولية / مغص كلوي",
+      "medical_term_fr": "Infection urinaire / Colique néphrétique",
+      "specialty": "Urologie",
+      "triage_level": "MODERATE",
+      "triage_score": 3,
+      "keywords": [
+        "الحرقة في البول",
+        "نحصر بزاف",
+        "الكلاوي يوجعوني"
+      ],
+      "phonetic_variants": [
+        "انفيكسيون اورينار",
+        "كوليك نيفريتيك",
+        "الحرقه كي نبول",
+        "كلاويا"
+      ]
+    },
+    {
+      "id": "SYM_024",
+      "category": "Dermatology",
+      "medical_term_ar": "حساسية جلدية / شرى",
+      "medical_term_fr": "Allergie / Urticaire",
+      "specialty": "Dermatologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "الحكة",
+        "الطفح",
+        "حبوب خرجولي"
+      ],
+      "phonetic_variants": [
+        "لاليرجي",
+        "لحكة",
+        "جلدي يحرقني",
+        "بقع حمورا"
+      ]
+    },
+    {
+      "id": "SYM_025",
+      "category": "General / Hematology",
+      "medical_term_ar": "إرهاق عام / فقر دم",
+      "medical_term_fr": "Asthénie / Anémie",
+      "specialty": "Médecine Générale / Hématologie",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "فشلة كبيرة",
+        "عيان بلا سبة",
+        "نقص في الحديد"
+      ],
+      "phonetic_variants": [
+        "لانيمي",
+        "فاشل",
+        "صفر",
+        "ما فياش الجهد"
+      ]
+    },
+    {
+      "id": "SYM_026",
+      "category": "Gastrointestinal / Surgery",
+      "medical_term_ar": "البواسير",
+      "medical_term_fr": "Hémorroïdes",
+      "specialty": "Gastro-entérologie / Chirurgie Générale",
+      "triage_level": "ROUTINE",
+      "triage_score": 2,
+      "keywords": [
+        "البواسر",
+        "سطر والدم في المخرج"
+      ],
+      "phonetic_variants": [
+        "ليزيمورويد",
+        "البواسير"
+      ]
+    }
+  ],
+  "administrative_intents": {
+    "BOOK_APPOINTMENT": [
+      "رونديفو",
+      "موعد",
+      "نحكم بلاصة",
+      "نجي نفوت",
+      "كشف",
+      "فحص"
+    ],
+    "FOLLOW_UP": [
+      "كونترول",
+      "مراقبة",
+      "نعاود نولي",
+      "نوريلو التحاليل",
+      "نوريلو الراديو"
+    ],
+    "LAB_AND_IMAGING": [
+      "تحاليل",
+      "ليزاناليز",
+      "راديو",
+      "سكانير",
+      "إيكو",
+      "ليكوغرافي",
+      "إي آر إم"
+    ],
+    "PRESCRIPTION": [
+      "أوردونونس",
+      "لوردونونس",
+      "وصفة",
+      "دوا",
+      "كاشيات",
+      "سيرو",
+      "شوكة",
+      "إبرة",
+      "بومادة"
+    ],
+    "URGENCY_MODIFIERS": [
+      "درك",
+      "اليوم",
+      "أورجون",
+      "بالخف",
+      "ما نقدرش نصبر",
+      "حالة مستعجلة"
+    ],
+    "TIME_MODIFIERS": [
+      "غدوة",
+      "السيمانة الجاية",
+      "الصباح",
+      "العشية",
+      "بعد الظهر"
+    ]
+  }
+}
