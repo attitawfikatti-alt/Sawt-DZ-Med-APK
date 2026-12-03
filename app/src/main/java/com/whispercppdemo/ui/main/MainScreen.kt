@@ -231,7 +231,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                                     fontSize = 16.sp,
                                     color = Color(0xFF1A237E)
                                 )
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                Divider(modifier = Modifier.padding(vertical = 8.dp))
                                 Text("الطلب: ${analysis.intentLabel} | التوقيت: ${analysis.timeModifier}", fontSize = 13.sp)
                                 Text("الأعراض المرصودة: ${analysis.detectedSymptoms.joinToString("، ")}", fontSize = 13.sp)
                                 Text("التوجيه المقترح: ${analysis.specialty}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
