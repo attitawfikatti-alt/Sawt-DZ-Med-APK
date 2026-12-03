@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
@@ -38,6 +39,13 @@ fun MainScreen(viewModel: MainScreenViewModel) {
         onPermissionResult = { granted ->
             if (granted) viewModel.toggleRecord()
         }
+    )
+    val callPermissionsState = rememberMultiplePermissionsState(
+        permissions = listOf(
+            android.Manifest.permission.RECORD_AUDIO,
+            android.Manifest.permission.READ_PHONE_STATE,
+            android.Manifest.permission.ANSWER_PHONE_CALLS
+        )
     )
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -104,6 +112,48 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                                     Text("اختيار النموذج", fontSize = 12.sp)
                                 }
                             }
+                        }
+                    }
+                }
+
+                // 1.5 مفتاح الرد الآلي على المكالمات الواردة
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (viewModel.autoAnswerEnabled) Color(0xFFE3F2FD) else Color(0xFFF5F5F5)
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "الرد الآلي على المكالمات الواردة",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF0D47A1)
+                                )
+                                Text(
+                                    text = if (viewModel.autoAnswerEnabled) "مفعّل: يرد، يرحب، ويسجل الموعد تلقائياً" else "متوقف: التسجيل اليدوي فقط",
+                                    fontSize = 11.sp,
+                                    color = Color.DarkGray
+                                )
+                            }
+                            Switch(
+                                checked = viewModel.autoAnswerEnabled,
+                                onCheckedChange = { checked ->
+                                    if (checked) {
+                                        callPermissionsState.launchMultiplePermissionRequest()
+                                    }
+                                    viewModel.setAutoAnswer(checked)
+                                }
+                            )
                         }
                     }
                 }
