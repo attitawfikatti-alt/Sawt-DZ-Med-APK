@@ -89,6 +89,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
 
     fun setAutoAnswer(enabled: Boolean) {
         autoAnswerEnabled = enabled
+        AutoAnswerAccessibilityService.isAutoAnswerActive = enabled
     }
 
     private fun setupCallAutomationHooks() {
