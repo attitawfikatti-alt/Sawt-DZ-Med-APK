@@ -1,7 +1,15 @@
 package com.whispercppdemo.ui.main
 
 import android.app.Application
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
+import android.telecom.TelecomManager
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 import android.net.Uri
 import android.os.Environment
 import android.util.Log
@@ -62,6 +70,8 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     private val dbHelper = ClinicDatabaseHelper(application)
     var exportStatusMessage by mutableStateOf<String?>(null)
         private set
+    var autoAnswerEnabled by mutableStateOf(false)
+        private set
     private val recorder = Recorder()
     private var whisperContext: WhisperContext? = null
     private var mediaPlayer: MediaPlayer? = null
@@ -70,9 +80,92 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
 
     init {
         clinicQueue.addAll(dbHelper.getAllAppointments())
+        setupCallAutomationHooks()
         viewModelScope.launch {
             loadLexicon()
             loadSawtDzModel()
+        }
+    }
+
+    fun setAutoAnswer(enabled: Boolean) {
+        autoAnswerEnabled = enabled
+    }
+
+    private fun setupCallAutomationHooks() {
+        CallStateReceiver.onIncomingRing = {
+            if (autoAnswerEnabled && isModelLoaded) {
+                viewModelScope.launch {
+                    delay(2000)
+                    answerIncomingCallSafely()
+                }
+            }
+        }
+        CallStateReceiver.onCallConnected = {
+            if (autoAnswerEnabled && isModelLoaded) {
+                viewModelScope.launch {
+                    enableSpeakerphone(true)
+                    delay(800)
+                    playWelcomeAndRecordCall()
+                }
+            }
+        }
+        CallStateReceiver.onCallEnded = {
+            if (isRecording) {
+                toggleRecord()
+            }
+            enableSpeakerphone(false)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun answerIncomingCallSafely() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val hasPerm = ContextCompat.checkSelfPermission(
+                    application, Manifest.permission.ANSWER_PHONE_CALLS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (hasPerm) {
+                    val tm = application.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+                    tm.acceptRingingCall()
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(LOG_TAG, "Auto-answer error", e)
+        }
+    }
+
+    private fun enableSpeakerphone(enable: Boolean) {
+        try {
+            val am = application.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.mode = if (enable) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+            am.isSpeakerphoneOn = enable
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun playWelcomeAndRecordCall() {
+        viewModelScope.launch(Dispatchers.Main) {
+            try {
+                stopPlayback()
+                val afd = application.assets.openFd("prompts/welcome.mp3")
+                mediaPlayer = MediaPlayer().apply {
+                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    afd.close()
+                    setOnCompletionListener {
+                        if (!isRecording && autoAnswerEnabled) {
+                            toggleRecord()
+                            viewModelScope.launch {
+                                delay(12000)
+                                if (isRecording) toggleRecord()
+                            }
+                        }
+                    }
+                    prepare()
+                    start()
+                }
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "Welcome automation error", e)
+            }
         }
     }
 
