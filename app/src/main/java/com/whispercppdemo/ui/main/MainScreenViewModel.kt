@@ -214,12 +214,6 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 stopPlayback()
                 enableSpeakerphone(true)
                 if (isTtsReady && tts != null) {
-                    tts?.setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    )
                     tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {}
                         override fun onDone(utteranceId: String?) {
