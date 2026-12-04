@@ -118,20 +118,8 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = {
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
-                                            try {
-                                                val intent = Intent(
-                                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                                    Uri.parse("package:" + context.packageName)
-                                                )
-                                                context.startActivity(intent)
-                                            } catch (_: Exception) {
-                                                modelPickerLauncher.launch(arrayOf("*/*"))
-                                            }
-                                        } else {
-                                            viewModel.reloadModelFromStorage()
-                                            modelPickerLauncher.launch(arrayOf("*/*"))
-                                        }
+                                        viewModel.reloadModelFromStorage()
+                                        modelPickerLauncher.launch(arrayOf("*/*"))
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100))
                                 ) {
@@ -351,14 +339,63 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                                         Text("Messenger ↗", color = Color(0xFF0084FF), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
-                                Text(text = item.rawTranscript, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                val extractedName = if (item.rawTranscript.contains("— الاسم:")) {
+                                    item.rawTranscript.substringAfter("— الاسم:").trim()
+                                } else {
+                                    viewModel.extractPatientName(item.rawTranscript)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp)
+                                        .background(Color(0xFFE8EAF6), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "👤 اسم المريض: $extractedName",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = Color(0xFF1A237E)
+                                    )
+                                    Text(
+                                        text = "حجز رقم #${index + 1}",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = Color(0xFF0D47A1)
+                                    )
+                                }
+                                Text(text = "« ${item.rawTranscript} »", fontSize = 13.sp, color = Color.DarkGray)
                                 Text(
                                     text = "${item.intentLabel} • ${item.detectedSymptoms.joinToString("، ")}",
                                     fontSize = 12.sp,
-                                    color = Color.DarkGray
+                                    color = Color(0xFF2E7D32),
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
+                    }
+                }
+                // 6. خانة إرسال القائمة الدائمة للطبيب عبر ماسنجر
+                item {
+                    Button(
+                        onClick = {
+                            val fullList = viewModel.formatAllAppointmentsForDoctor()
+                            viewModel.sendToDoctorViaMessenger(context, fullList)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0084FF)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                    ) {
+                        Text(
+                            text = "📤 إرسال قائمة الحجوزات للطبيب عبر Messenger (${viewModel.clinicQueue.size})",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
                     }
                 }
             }
