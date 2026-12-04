@@ -437,7 +437,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             .replace("ة", "ه")
             .replace("ى", "ي")
             .replace(Regex("[\u064B-\u065F]"), "")
-            .replace(Regex("\s+"), " ")
+            .replace(Regex("\\s+"), " ")
             .trim()
     }
 
