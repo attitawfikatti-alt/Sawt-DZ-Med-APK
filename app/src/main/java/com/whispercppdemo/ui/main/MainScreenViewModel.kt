@@ -76,6 +76,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     private var whisperContext: WhisperContext? = null
     private var mediaPlayer: MediaPlayer? = null
     private var recordedFile: File? = null
+    private var currentCallerNumber: String? = null
     private var lexiconRoot: JSONObject? = null
 
     init {
@@ -90,10 +91,16 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     fun setAutoAnswer(enabled: Boolean) {
         autoAnswerEnabled = enabled
         AutoAnswerAccessibilityService.isAutoAnswerActive = enabled
+        if (enabled) {
+            CallAutomationService.start(application)
+        } else {
+            CallAutomationService.stop(application)
+        }
     }
 
     private fun setupCallAutomationHooks() {
-        CallStateReceiver.onIncomingRing = {
+        CallStateReceiver.onIncomingRing = { incomingNum ->
+            currentCallerNumber = incomingNum
             if (autoAnswerEnabled && isModelLoaded) {
                 viewModelScope.launch {
                     delay(2000)
@@ -339,7 +346,9 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 printMessage("لم يتم التقاط كلام واضح — تشغيل رسالة إعادة الطلب.\n")
                 playPrompt("repeat.mp3")
             } else {
-                val analysis = analyzeDarijaTranscript(rawText, elapsed)
+                val callerPrefix = currentCallerNumber?.takeIf { it.isNotBlank() }?.let { "📞 [$it] " } ?: ""
+                val analysis = analyzeDarijaTranscript(callerPrefix + rawText, elapsed)
+                currentCallerNumber = null
                 withContext(Dispatchers.Main) {
                     latestAnalysis = analysis
                     dbHelper.insertAppointment(analysis)

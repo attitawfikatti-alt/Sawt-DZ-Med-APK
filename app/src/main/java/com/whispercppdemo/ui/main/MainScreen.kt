@@ -48,6 +48,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
         permissions = listOf(
             android.Manifest.permission.RECORD_AUDIO,
             android.Manifest.permission.READ_PHONE_STATE,
+            android.Manifest.permission.READ_CALL_LOG,
             android.Manifest.permission.ANSWER_PHONE_CALLS
         )
     )
