@@ -30,6 +30,16 @@ import com.google.accompanist.permissions.rememberPermissionState
 @Composable
 fun MainScreen(viewModel: MainScreenViewModel) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && !viewModel.isModelLoaded) {
+                viewModel.reloadModelFromStorage()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val modelPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -107,7 +117,22 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             if (!viewModel.isModelLoaded) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(
-                                    onClick = { modelPickerLauncher.launch(arrayOf("*/*")) },
+                                    onClick = {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+                                            try {
+                                                val intent = Intent(
+                                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                                    Uri.parse("package:" + context.packageName)
+                                                )
+                                                context.startActivity(intent)
+                                            } catch (_: Exception) {
+                                                modelPickerLauncher.launch(arrayOf("*/*"))
+                                            }
+                                        } else {
+                                            viewModel.reloadModelFromStorage()
+                                            modelPickerLauncher.launch(arrayOf("*/*"))
+                                        }
+                                    },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100))
                                 ) {
                                     Text("اختيار النموذج", fontSize = 12.sp)
