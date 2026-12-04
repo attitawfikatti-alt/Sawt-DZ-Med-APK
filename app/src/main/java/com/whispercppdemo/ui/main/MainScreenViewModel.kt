@@ -120,8 +120,13 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     fun setAutoAnswer(enabled: Boolean) {
         autoAnswerEnabled = enabled
         AutoAnswerAccessibilityService.isAutoAnswerActive = enabled
+        application.getSharedPreferences("sawt_dz_prefs", Context.MODE_PRIVATE)
+            .edit().putBoolean("auto_answer_enabled", enabled).apply()
         if (enabled) {
             CallAutomationService.start(application)
+            if (!isModelLoaded) {
+                viewModelScope.launch { loadSawtDzModel() }
+            }
         } else {
             CallAutomationService.stop(application)
         }
@@ -130,7 +135,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     private fun setupCallAutomationHooks() {
         CallStateReceiver.onIncomingRing = { incomingNum ->
             currentCallerNumber = incomingNum
-            if (autoAnswerEnabled && isModelLoaded) {
+            if (autoAnswerEnabled) {
                 viewModelScope.launch {
                     delay(1800)
                     answerIncomingCallSafely()
@@ -138,7 +143,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             }
         }
         CallStateReceiver.onCallConnected = {
-            if (autoAnswerEnabled && isModelLoaded) {
+            if (autoAnswerEnabled) {
                 viewModelScope.launch {
                     enableSpeakerphone(true)
                     delay(900)
@@ -283,16 +288,21 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
         }
         try {
             internalModelsDir.mkdirs()
-            val internalModel = File(internalModelsDir, MODEL_FILENAME)
-            val externalSdModel = File(Environment.getExternalStorageDirectory(), "Sawt-DZ-Med/models/$MODEL_FILENAME")
-            val directSdModel = File("/sdcard/Sawt-DZ-Med/models/$MODEL_FILENAME")
-
-            val targetFile: File? = when {
-                internalModel.exists() && internalModel.length() > 10_000_000L -> internalModel
-                externalSdModel.exists() && externalSdModel.canRead() -> externalSdModel
-                directSdModel.exists() && directSdModel.canRead() -> directSdModel
-                else -> null
-            }
+            val prefs = application.getSharedPreferences("sawt_dz_prefs", Context.MODE_PRIVATE)
+            val savedPath = prefs.getString("model_path", null)
+            val extDir = Environment.getExternalStorageDirectory()
+            val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val candidates = listOfNotNull(
+                savedPath?.let { File(it) },
+                File(internalModelsDir, MODEL_FILENAME),
+                File(extDir, "Sawt-DZ-Med/models/$MODEL_FILENAME"),
+                File(extDir, "Sawt-DZ-Med/$MODEL_FILENAME"),
+                File(dlDir, MODEL_FILENAME),
+                File(dlDir, "Sawt-DZ-Med/models/$MODEL_FILENAME"),
+                File("/sdcard/Sawt-DZ-Med/models/$MODEL_FILENAME"),
+                File("/sdcard/Download/$MODEL_FILENAME")
+            )
+            val targetFile: File? = candidates.firstOrNull { it.exists() && it.canRead() && it.length() > 10_000_000L }
 
             if (targetFile != null) {
                 whisperContext?.release()
@@ -331,6 +341,8 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 application.contentResolver.openInputStream(uri)?.use { input ->
                     destFile.outputStream().use { output -> input.copyTo(output) }
                 }
+                application.getSharedPreferences("sawt_dz_prefs", Context.MODE_PRIVATE)
+                    .edit().putString("model_path", destFile.absolutePath).apply()
                 loadSawtDzModel()
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { modelStatusText = "فشل استيراد ملف النموذج" }
