@@ -570,6 +570,36 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
         )
     }
 
+
+    fun extractPatientName(transcript: String): String {
+        val clean = transcript.replace(Regex("📞\\s*\\[.*?\\]\\s*"), "").trim()
+        val patterns = listOf(
+            Regex("(?:اسمي|إسمي|معاك|معاكم|انا|أنا|حجز ل|باسم)\\s+([\\u0600-\\u06FF]+(?:\\s+[\\u0600-\\u06FF]+){0,2})"),
+        )
+        for (p in patterns) {
+            val m = p.find(clean)
+            if (m != null && m.groupValues.size > 1) {
+                val candidate = m.groupValues[1].trim()
+                val stopWords = setOf("باغي", "حاب", "عندي", "رونديفو", "موعد", "السلام", "عليكم", "نحجز")
+                val filtered = candidate.split(" ").takeWhile { it !in stopWords }.joinToString(" ")
+                if (filtered.length >= 2) return filtered
+            }
+        }
+        return "مريض (غير محدد الاسم)"
+    }
+
+    fun updatePatientNameAt(index: Int, newName: String) {
+        if (index in clinicQueue.indices && newName.isNotBlank()) {
+            val old = clinicQueue[index]
+            val updatedTranscript = if (old.rawTranscript.contains("— الاسم:")) {
+                old.rawTranscript.replace(Regex("— الاسم:.*$"), "— الاسم: $newName")
+            } else {
+                "${old.rawTranscript} — الاسم: $newName"
+            }
+            clinicQueue[index] = old.copy(rawTranscript = updatedTranscript)
+        }
+    }
+
     fun formatSingleAppointmentForDoctor(item: MedicalAnalysisResult): String {
         val urgencyTag = if (item.triageScore >= 4) "🔴 مستعجل" else "🟢 عادي"
         return buildString {
@@ -581,13 +611,21 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     }
 
     fun formatAllAppointmentsForDoctor(): String {
+        if (clinicQueue.isEmpty()) return "🏥 *عيادة الشفاء*: لا توجد حجوزات مسجلة حالياً."
         return buildString {
-            appendLine("🏥 *عيادة الشفاء — قائمة الحجوزات المرتّبة (${clinicQueue.size})*")
+            appendLine("🏥 *عيادة الشفاء — قائمة الحجوزات (${clinicQueue.size})*")
             appendLine("━━━━━━━━━━━━━━━━━━")
             clinicQueue.forEachIndexed { idx, item ->
                 val urgencyTag = if (item.triageScore >= 4) "🔴 مستعجل" else "🟢 عادي"
-                appendLine("${idx + 1}. [${item.timestamp}] $urgencyTag — ${item.rawTranscript}")
-                appendLine("   ↳ ${item.intentLabel} | ${item.detectedSymptoms.joinToString("، ")}")
+                val pName = if (item.rawTranscript.contains("— الاسم:")) {
+                    item.rawTranscript.substringAfter("— الاسم:").trim()
+                } else {
+                    extractPatientName(item.rawTranscript)
+                }
+                appendLine("🔢 *رقم الحجز: #${idx + 1}* | ⏰ ${item.timestamp} ($urgencyTag)")
+                appendLine("👤 *المريض:* $pName")
+                appendLine("🩺 *الطلب:* ${item.intentLabel} — ${item.detectedSymptoms.joinToString("، ")}")
+                appendLine("──────────────────")
             }
         }.trim()
     }
