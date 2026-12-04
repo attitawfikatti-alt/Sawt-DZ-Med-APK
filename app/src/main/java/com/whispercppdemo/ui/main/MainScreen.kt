@@ -1,11 +1,13 @@
 package com.whispercppdemo.ui.main
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -13,8 +15,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -33,16 +33,12 @@ fun MainScreen(viewModel: MainScreenViewModel) {
     val modelPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) {
-            viewModel.importModelFromUri(uri)
-        }
+        if (uri != null) viewModel.importModelFromUri(uri)
     }
 
     val micPermissionState = rememberPermissionState(
         permission = android.Manifest.permission.RECORD_AUDIO,
-        onPermissionResult = { granted ->
-            if (granted) viewModel.toggleRecord()
-        }
+        onPermissionResult = { granted -> if (granted) viewModel.toggleRecord() }
     )
     val callPermissionsState = rememberMultiplePermissionsState(
         permissions = listOf(
@@ -60,14 +56,14 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                     title = {
                         Column {
                             Text(
-                                text = "Sawt-DZ Med — استقبال العيادة",
+                                text = "عيادة الشفاء — Sawt-DZ Med",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp
                             )
                             Text(
-                                text = "مساعد صوتي بالدارجة الجزائرية (100% أوفلاين)",
+                                text = "الاستقبال الطبي الآلي بالدارجة الجزائرية (أوفلاين)",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                color = Color.White.copy(alpha = 0.85f)
                             )
                         }
                     },
@@ -85,7 +81,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. بطاقة حالة النموذج
+                // 1. حالة النموذج
                 item {
                     Card(
                         colors = CardDefaults.cardColors(
@@ -121,7 +117,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                     }
                 }
 
-                // 1.5 مفتاح الرد الآلي على المكالمات الواردة
+                // 2. مفتاح الرد الآلي لعيادة الشفاء
                 item {
                     Card(
                         colors = CardDefaults.cardColors(
@@ -139,13 +135,13 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "الرد الآلي على المكالمات الواردة",
+                                    text = "الرد الآلي (عيادة الشفاء)",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = Color(0xFF0D47A1)
                                 )
                                 Text(
-                                    text = if (viewModel.autoAnswerEnabled) "مفعّل: يرد، يرحب، ويسجل الموعد تلقائياً" else "متوقف: التسجيل اليدوي فقط",
+                                    text = if (viewModel.autoAnswerEnabled) "مفعّل: يرد ويرحب ثم يطلق الإشارة للتسجيل" else "متوقف: التسجيل اليدوي فقط",
                                     fontSize = 11.sp,
                                     color = Color.DarkGray
                                 )
@@ -153,9 +149,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             Switch(
                                 checked = viewModel.autoAnswerEnabled,
                                 onCheckedChange = { checked ->
-                                    if (checked) {
-                                        callPermissionsState.launchMultiplePermissionRequest()
-                                    }
+                                    if (checked) callPermissionsState.launchMultiplePermissionRequest()
                                     viewModel.setAutoAnswer(checked)
                                     if (checked) {
                                         try {
@@ -168,97 +162,44 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                     }
                 }
 
-                // 2. لوحة الردود الصوتية للسكرتيرة
-                item {
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "الردود الصوتية الآلية (صوت أمينة):",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                OutlinedButton(
-                                    onClick = { viewModel.playPrompt("welcome.mp3") },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                                ) {
-                                    Text("ترحيب", fontSize = 12.sp)
-                                }
-                                OutlinedButton(
-                                    onClick = { viewModel.playPrompt("confirm.mp3") },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                                ) {
-                                    Text("تأكيد", fontSize = 12.sp)
-                                }
-                                OutlinedButton(
-                                    onClick = { viewModel.playPrompt("repeat.mp3") },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                                ) {
-                                    Text("إعادة", fontSize = 12.sp)
-                                }
-                                OutlinedButton(
-                                    onClick = { viewModel.playPrompt("urgent.mp3") },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                                ) {
-                                    Text("استعجالي", fontSize = 12.sp, color = Color(0xFFC62828))
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 3. زر تسجيل صوت المريض
+                // 3. زر التسجيل اليدوي أو حالة المعالجة
                 item {
                     Button(
                         onClick = {
-                            if (micPermissionState.status.isGranted) {
-                                viewModel.toggleRecord()
-                            } else {
-                                micPermissionState.launchPermissionRequest()
-                            }
+                            if (micPermissionState.status.isGranted) viewModel.toggleRecord()
+                            else micPermissionState.launchPermissionRequest()
                         },
-                        enabled = viewModel.canTranscribe || viewModel.isRecording,
+                        enabled = (viewModel.canTranscribe && !viewModel.isProcessingAudio) || viewModel.isRecording,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (viewModel.isRecording) Color(0xFFD32F2F) else Color(0xFF1565C0)
+                            containerColor = when {
+                                viewModel.isRecording -> Color(0xFFD32F2F)
+                                viewModel.isProcessingAudio -> Color(0xFFF57C00)
+                                else -> Color(0xFF1565C0)
+                            }
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(58.dp)
+                            .height(54.dp)
                     ) {
                         Text(
-                            text = if (viewModel.isRecording) "إيقاف التسجيل وتحليل كلام المريض..." else "بدء تسجيل مكالمة / طلب المريض",
-                            fontSize = 16.sp,
+                            text = when {
+                                viewModel.isRecording -> "إيقاف التسجيل وتفريغ الاسم والطلب..."
+                                viewModel.isProcessingAudio -> "جاري تفريغ صوت المريض في الخلفية..."
+                                else -> "تسجيل يدوي لطلب المريض"
+                            },
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                     }
                 }
 
-                // 4. بطاقة نتيجة الفرز الطبي الفوري
+                // 4. بطاقة آخر حجز تم تفريغه
                 viewModel.latestAnalysis?.let { analysis ->
                     item {
-                        val badgeColor = when {
-                            analysis.triageScore >= 4 -> Color(0xFFC62828)
-                            analysis.triageScore == 3 -> Color(0xFFEF6C00)
-                            else -> Color(0xFF2E7D32)
-                        }
-                        val triageArabic = when {
-                            analysis.triageScore >= 4 -> "حالة استعجالية (${analysis.triageLevel})"
-                            analysis.triageScore == 3 -> "أولوية متوسطة (${analysis.triageLevel})"
-                            else -> "فحص عادي (${analysis.triageLevel})"
-                        }
+                        val badgeColor = if (analysis.triageScore >= 4) Color(0xFFC62828) else Color(0xFF2E7D32)
+                        val triageArabic = if (analysis.triageScore >= 4) "مستعجل 🔴" else "حجز عادي 🟢"
 
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F7FA)),
@@ -278,11 +219,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                                     ) {
                                         Text(triageArabic, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
-                                    Text(
-                                        text = "الزمن: ${analysis.inferenceMs} ms",
-                                        fontSize = 12.sp,
-                                        color = Color.Gray
-                                    )
+                                    Text("الساعة: ${analysis.timestamp} (${analysis.inferenceMs} ms)", fontSize = 12.sp, color = Color.Gray)
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
@@ -291,34 +228,64 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                                     fontSize = 16.sp,
                                     color = Color(0xFF1A237E)
                                 )
-                                Divider(modifier = Modifier.padding(vertical = 8.dp))
-                                Text("الطلب: ${analysis.intentLabel} | التوقيت: ${analysis.timeModifier}", fontSize = 13.sp)
-                                Text("الأعراض المرصودة: ${analysis.detectedSymptoms.joinToString("، ")}", fontSize = 13.sp)
-                                Text("التوجيه المقترح: ${analysis.specialty}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text("نوع الطلب: ${analysis.intentLabel} | التوجيه: ${analysis.specialty}", fontSize = 13.sp)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = {
+                                        val msg = viewModel.formatSingleAppointmentForDoctor(analysis)
+                                        viewModel.sendToDoctorViaMessenger(context, msg)
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0084FF)),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("إرسال نسخة للطبيب عبر Messenger", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
                         }
                     }
                 }
 
-                // 5. سجل المواعيد المسجلة اليوم
+                // 5. جدول ترتيب الحجوزات اليومية
                 if (viewModel.clinicQueue.isNotEmpty()) {
                     item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFEDE7F6)),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "سجل المرضى والمواعيد (${viewModel.clinicQueue.size}):",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
-                            )
-                            Row {
-                                TextButton(onClick = { viewModel.exportAppointmentsCsv() }) {
-                                    Text("تصدير Excel", color = Color(0xFF1B5E20), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "ترتيب الحجوزات (${viewModel.clinicQueue.size}):",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = Color(0xFF311B92)
+                                    )
+                                    Row {
+                                        TextButton(onClick = { viewModel.exportAppointmentsCsv() }) {
+                                            Text("Excel", color = Color(0xFF1B5E20), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        }
+                                        TextButton(onClick = { viewModel.clearQueue() }) {
+                                            Text("مسح", color = Color(0xFFC62828), fontSize = 12.sp)
+                                        }
+                                    }
                                 }
-                                TextButton(onClick = { viewModel.clearQueue() }) {
-                                    Text("مسح", color = Color(0xFFC62828), fontSize = 12.sp)
+                                Button(
+                                    onClick = {
+                                        val fullList = viewModel.formatAllAppointmentsForDoctor()
+                                        viewModel.sendToDoctorViaMessenger(context, fullList)
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0084FF)),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("إرسال قائمة الحجوزات للطبيب (Messenger)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
                             }
                         }
@@ -328,29 +295,43 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             Text(text = status, color = Color(0xFF1B5E20), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    items(viewModel.clinicQueue) { item ->
+                    itemsIndexed(viewModel.clinicQueue) { index, item ->
+                        val isUrgent = item.triageScore >= 4
                         Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isUrgent) Color(0xFFFFEBEE) else Color.White
+                            ),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${item.timestamp} — ${item.intentLabel}",
+                                        text = "#${index + 1} | ${item.timestamp} — ${if (isUrgent) "مستعجل 🔴" else "عادي 🟢"}",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp
+                                        fontSize = 13.sp,
+                                        color = if (isUrgent) Color(0xFFC62828) else Color(0xFF0D47A1)
                                     )
-                                    Text(
-                                        text = item.specialty,
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF0D47A1)
-                                    )
+                                    TextButton(
+                                        onClick = {
+                                            val msg = viewModel.formatSingleAppointmentForDoctor(item)
+                                            viewModel.sendToDoctorViaMessenger(context, msg)
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text("Messenger ↗", color = Color(0xFF0084FF), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(text = item.rawTranscript, fontSize = 13.sp)
+                                Text(text = item.rawTranscript, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = "${item.intentLabel} • ${item.detectedSymptoms.joinToString("، ")}",
+                                    fontSize = 12.sp,
+                                    color = Color.DarkGray
+                                )
                             }
                         }
                     }

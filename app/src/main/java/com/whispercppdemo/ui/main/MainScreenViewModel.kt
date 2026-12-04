@@ -3,20 +3,26 @@ package com.whispercppdemo.ui.main
 import android.app.Application
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.ToneGenerator
 import android.os.Build
-import android.telecom.TelecomManager
-import androidx.core.content.ContextCompat
-import kotlinx.coroutines.delay
-import android.net.Uri
+import android.os.Bundle
 import android.os.Environment
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.telecom.TelecomManager
+import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -26,6 +32,7 @@ import com.whispercpp.whisper.WhisperContext
 import com.whispercppdemo.media.decodeWaveFile
 import com.whispercppdemo.recorder.Recorder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -37,6 +44,7 @@ import java.util.Locale
 
 private const val LOG_TAG = "SawtDZMedViewModel"
 private const val MODEL_FILENAME = "ggml-whisper-sawt-dz-v4-q5_1.bin"
+private const val WELCOME_TEXT = "السلام عليكم، مرحباً بكم في عيادة الشفاء، يرجى ذكر الاسم واللقب بعد سماع الإشارة"
 
 data class MedicalAnalysisResult(
     val rawTranscript: String,
@@ -54,6 +62,8 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     var canTranscribe by mutableStateOf(false)
         private set
     var isRecording by mutableStateOf(false)
+        private set
+    var isProcessingAudio by mutableStateOf(false)
         private set
     var isModelLoaded by mutableStateOf(false)
         private set
@@ -75,16 +85,36 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     private val recorder = Recorder()
     private var whisperContext: WhisperContext? = null
     private var mediaPlayer: MediaPlayer? = null
+    private var tts: TextToSpeech? = null
+    private var isTtsReady = false
     private var recordedFile: File? = null
     private var currentCallerNumber: String? = null
     private var lexiconRoot: JSONObject? = null
 
     init {
-        clinicQueue.addAll(dbHelper.getAllAppointments())
+        refreshSortedQueue()
+        initArabicTts()
         setupCallAutomationHooks()
         viewModelScope.launch {
             loadLexicon()
             loadSawtDzModel()
+        }
+    }
+
+    private fun refreshSortedQueue() {
+        val sorted = dbHelper.getAllAppointments()
+            .sortedWith(compareByDescending<MedicalAnalysisResult> { it.triageScore }.thenBy { it.timestamp })
+        clinicQueue.clear()
+        clinicQueue.addAll(sorted)
+    }
+
+    private fun initArabicTts() {
+        tts = TextToSpeech(application) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale("ar"))
+                isTtsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+                tts?.setSpeechRate(0.95f)
+            }
         }
     }
 
@@ -103,7 +133,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             currentCallerNumber = incomingNum
             if (autoAnswerEnabled && isModelLoaded) {
                 viewModelScope.launch {
-                    delay(2000)
+                    delay(1800)
                     answerIncomingCallSafely()
                 }
             }
@@ -112,7 +142,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             if (autoAnswerEnabled && isModelLoaded) {
                 viewModelScope.launch {
                     enableSpeakerphone(true)
-                    delay(800)
+                    delay(900)
                     playWelcomeAndRecordCall()
                 }
             }
@@ -142,12 +172,51 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun enableSpeakerphone(enable: Boolean) {
         try {
             val am = application.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            am.mode = if (enable) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
-            am.isSpeakerphoneOn = enable
-        } catch (_: Exception) {
+            if (enable) {
+                am.mode = AudioManager.MODE_IN_COMMUNICATION
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val speaker = am.availableCommunicationDevices.firstOrNull {
+                        it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                    }
+                    if (speaker != null) {
+                        am.setCommunicationDevice(speaker)
+                    }
+                }
+                am.isSpeakerphoneOn = true
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
+                am.setStreamVolume(AudioManager.STREAM_VOICE_CALL, am.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL), 0)
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    am.clearCommunicationDevice()
+                }
+                am.isSpeakerphoneOn = false
+                am.mode = AudioManager.MODE_NORMAL
+            }
+        } catch (e: Exception) {
+            Log.e(LOG_TAG, "Speakerphone routing error", e)
+        }
+    }
+
+    private fun playBeepAndStartRecording() {
+        viewModelScope.launch(Dispatchers.Main) {
+            try {
+                val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+                toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 450)
+                delay(550)
+                toneGen.release()
+            } catch (_: Exception) {}
+
+            if (!isRecording && autoAnswerEnabled) {
+                toggleRecord()
+                delay(15000)
+                if (isRecording) {
+                    toggleRecord()
+                }
+            }
         }
     }
 
@@ -155,24 +224,51 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
         viewModelScope.launch(Dispatchers.Main) {
             try {
                 stopPlayback()
-                val afd = application.assets.openFd("prompts/welcome.mp3")
-                mediaPlayer = MediaPlayer().apply {
-                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                    afd.close()
-                    setOnCompletionListener {
-                        if (!isRecording && autoAnswerEnabled) {
-                            toggleRecord()
-                            viewModelScope.launch {
-                                delay(12000)
-                                if (isRecording) toggleRecord()
-                            }
+                enableSpeakerphone(true)
+                if (isTtsReady && tts != null) {
+                    tts?.setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {}
+                        override fun onDone(utteranceId: String?) {
+                            playBeepAndStartRecording()
                         }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            playBeepAndStartRecording()
+                        }
+                    })
+                    val params = Bundle().apply {
+                        putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
+                        putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
                     }
-                    prepare()
-                    start()
+                    tts?.speak(WELCOME_TEXT, TextToSpeech.QUEUE_FLUSH, params, "CLINIC_WELCOME")
+                } else {
+                    val afd = application.assets.openFd("prompts/welcome.mp3")
+                    mediaPlayer = MediaPlayer().apply {
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build()
+                        )
+                        setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                        afd.close()
+                        setVolume(1.0f, 1.0f)
+                        setOnCompletionListener {
+                            playBeepAndStartRecording()
+                        }
+                        prepare()
+                        start()
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Welcome automation error", e)
+                playBeepAndStartRecording()
             }
         }
     }
@@ -190,14 +286,11 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             printMessage("تم تحميل القاموس الطبي للدارجة الجزائرية بنجاح.\n")
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Failed to load lexicon", e)
-            printMessage("تنبيه: تعذر قراءة القاموس الطبي (${e.localizedMessage})\n")
         }
     }
 
     fun reloadModelFromStorage() {
-        viewModelScope.launch {
-            loadSawtDzModel()
-        }
+        viewModelScope.launch { loadSawtDzModel() }
     }
 
     private suspend fun loadSawtDzModel() = withContext(Dispatchers.IO) {
@@ -206,7 +299,6 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             isModelLoaded = false
             modelStatusText = "جاري تحميل نموذج Sawt-DZ v4..."
         }
-
         try {
             internalModelsDir.mkdirs()
             val internalModel = File(internalModelsDir, MODEL_FILENAME)
@@ -228,14 +320,12 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                     canTranscribe = true
                     modelStatusText = "النموذج متصل: Sawt-DZ v4 (${targetFile.length() / (1024 * 1024)} MB)"
                 }
-                printMessage("تم تحميل النموذج بنجاح من: ${targetFile.absolutePath}\n")
             } else {
                 withContext(Dispatchers.Main) {
                     isModelLoaded = false
                     canTranscribe = false
                     modelStatusText = "يرجى اختيار ملف النموذج (v4) من الذاكرة"
                 }
-                printMessage("لم يتم العثور على النموذج في /sdcard/Sawt-DZ-Med/models/ أو لا توجد صلاحية وصول. استخدم زر اختيار النموذج.\n")
             }
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Error loading model", e)
@@ -244,7 +334,6 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 canTranscribe = false
                 modelStatusText = "تعذر فتح النموذج — اضغط لاختياره يدوياً"
             }
-            printMessage("خطأ في تحميل النموذج: ${e.localizedMessage}\n")
         }
     }
 
@@ -258,17 +347,11 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 internalModelsDir.mkdirs()
                 val destFile = File(internalModelsDir, MODEL_FILENAME)
                 application.contentResolver.openInputStream(uri)?.use { input ->
-                    destFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
+                    destFile.outputStream().use { output -> input.copyTo(output) }
                 }
                 loadSawtDzModel()
             } catch (e: Exception) {
-                Log.e(LOG_TAG, "Failed importing model URI", e)
-                withContext(Dispatchers.Main) {
-                    modelStatusText = "فشل استيراد ملف النموذج"
-                }
-                printMessage("فشل استيراد النموذج: ${e.localizedMessage}\n")
+                withContext(Dispatchers.Main) { modelStatusText = "فشل استيراد ملف النموذج" }
             }
         }
     }
@@ -277,6 +360,10 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
         viewModelScope.launch(Dispatchers.Main) {
             try {
                 stopPlayback()
+                if (promptName == "welcome.mp3" && isTtsReady) {
+                    tts?.speak(WELCOME_TEXT, TextToSpeech.QUEUE_FLUSH, null, "MANUAL_WELCOME")
+                    return@launch
+                }
                 val afd = application.assets.openFd("prompts/$promptName")
                 mediaPlayer = MediaPlayer().apply {
                     setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
@@ -286,16 +373,12 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                 }
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Error playing prompt $promptName", e)
-                printMessage("تعذر تشغيل الصوت ($promptName): ${e.localizedMessage}\n")
             }
         }
     }
 
     private suspend fun stopPlayback() = withContext(Dispatchers.Main) {
-        try {
-            mediaPlayer?.stop()
-        } catch (_: Exception) {
-        }
+        try { mediaPlayer?.stop() } catch (_: Exception) {}
         mediaPlayer?.release()
         mediaPlayer = null
     }
@@ -322,50 +405,47 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             }
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Recording error", e)
-            printMessage("خطأ: ${e.localizedMessage}\n")
             isRecording = false
         }
     }
 
     private suspend fun transcribeAudio(file: File) {
         if (!canTranscribe || whisperContext == null) return
-        canTranscribe = false
+        withContext(Dispatchers.Main) {
+            canTranscribe = false
+            isProcessingAudio = true
+        }
         try {
-            val samples = withContext(Dispatchers.IO) { decodeWaveFile(file) }
-            if (samples.isEmpty()) {
-                printMessage("التسجيل الصوتي فارغ.\n")
-                canTranscribe = true
-                return
-            }
-
             val start = System.currentTimeMillis()
-            val rawText = whisperContext?.transcribeData(samples)?.trim() ?: ""
+            val rawText = withContext(Dispatchers.IO) {
+                val samples = decodeWaveFile(file)
+                if (samples.isEmpty()) "" else (whisperContext?.transcribeData(samples)?.trim() ?: "")
+            }
             val elapsed = System.currentTimeMillis() - start
 
             if (rawText.isBlank() || rawText.contains("[BLANK_AUDIO]")) {
-                printMessage("لم يتم التقاط كلام واضح — تشغيل رسالة إعادة الطلب.\n")
-                playPrompt("repeat.mp3")
+                printMessage("لم يتم التقاط كلام واضح.\n")
             } else {
                 val callerPrefix = currentCallerNumber?.takeIf { it.isNotBlank() }?.let { "📞 [$it] " } ?: ""
-                val analysis = analyzeDarijaTranscript(callerPrefix + rawText, elapsed)
+                val analysis = withContext(Dispatchers.Default) {
+                    analyzeDarijaTranscript(callerPrefix + rawText, elapsed)
+                }
                 currentCallerNumber = null
                 withContext(Dispatchers.Main) {
                     latestAnalysis = analysis
                     dbHelper.insertAppointment(analysis)
-                    clinicQueue.add(0, analysis)
+                    refreshSortedQueue()
                 }
                 printMessage("[$elapsed ms] المريض: $rawText\n")
-                if (analysis.triageScore >= 4) {
-                    playPrompt("urgent.mp3")
-                } else {
-                    playPrompt("confirm.mp3")
-                }
             }
         } catch (e: Exception) {
             Log.e(LOG_TAG, "Transcription error", e)
             printMessage("خطأ في التفريغ الصوتي: ${e.localizedMessage}\n")
         } finally {
-            canTranscribe = true
+            withContext(Dispatchers.Main) {
+                canTranscribe = true
+                isProcessingAudio = false
+            }
         }
     }
 
@@ -374,8 +454,8 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             .replace(Regex("[أإآ]"), "ا")
             .replace("ة", "ه")
             .replace("ى", "ي")
-            .replace(Regex("[\\u064B-\\u065F]"), "")
-            .replace(Regex("\\s+"), " ")
+            .replace(Regex("[\u064B-\u065F]"), "")
+            .replace(Regex("\s+"), " ")
             .trim()
     }
 
@@ -431,8 +511,8 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             }
 
             val intentsObj = root.optJSONObject("administrative_intents")
-            var intentLabel = "استفسار عام"
-            var timeModifier = "غير محدد"
+            var intentLabel = "حجز موعد"
+            var timeModifier = "اليوم"
 
             if (intentsObj != null) {
                 fun matchesCategory(key: String): Boolean {
@@ -445,7 +525,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
 
                 if (matchesCategory("URGENCY_MODIFIERS") && highestScore < 4) {
                     highestScore = 4
-                    highestTriage = "MODERATE_TO_URGENT"
+                    highestTriage = "URGENT"
                 }
 
                 intentLabel = when {
@@ -453,7 +533,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
                     matchesCategory("FOLLOW_UP") -> "مراجعة / كونترول"
                     matchesCategory("LAB_AND_IMAGING") -> "عرض تحاليل / أشعة"
                     matchesCategory("PRESCRIPTION") -> "تجديد وصفة طبية"
-                    else -> "استشارة / فحص"
+                    else -> "حجز موعد"
                 }
 
                 val timesArr = intentsObj.optJSONArray("TIME_MODIFIERS")
@@ -489,11 +569,54 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             specialty = "طب عام",
             triageLevel = "ROUTINE",
             triageScore = 1,
-            intentLabel = "استشارة",
-            timeModifier = "غير محدد",
+            intentLabel = "حجز موعد",
+            timeModifier = "اليوم",
             timestamp = now,
             inferenceMs = elapsedMs
         )
+    }
+
+    fun formatSingleAppointmentForDoctor(item: MedicalAnalysisResult): String {
+        val urgencyTag = if (item.triageScore >= 4) "🔴 مستعجل" else "🟢 عادي"
+        return buildString {
+            appendLine("🏥 *عيادة الشفاء — حجز مريض*")
+            appendLine("⏰ التوقيت: ${item.timestamp} ($urgencyTag)")
+            appendLine("👤 بيانات المريض والطلب: ${item.rawTranscript}")
+            appendLine("🩺 الأعراض/التوجيه: ${item.detectedSymptoms.joinToString("، ")} (${item.specialty})")
+        }.trim()
+    }
+
+    fun formatAllAppointmentsForDoctor(): String {
+        return buildString {
+            appendLine("🏥 *عيادة الشفاء — قائمة الحجوزات المرتّبة (${clinicQueue.size})*")
+            appendLine("━━━━━━━━━━━━━━━━━━")
+            clinicQueue.forEachIndexed { idx, item ->
+                val urgencyTag = if (item.triageScore >= 4) "🔴 مستعجل" else "🟢 عادي"
+                appendLine("${idx + 1}. [${item.timestamp}] $urgencyTag — ${item.rawTranscript}")
+                appendLine("   ↳ ${item.intentLabel} | ${item.detectedSymptoms.joinToString("، ")}")
+            }
+        }.trim()
+    }
+
+    fun sendToDoctorViaMessenger(context: Context, messageText: String) {
+        val messengerIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, messageText)
+            setPackage("com.facebook.orca")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(messengerIntent)
+        } catch (_: Exception) {
+            val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, messageText)
+            }
+            val chooser = Intent.createChooser(fallbackIntent, "إرسال إلى الطبيب عبر Messenger").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+        }
     }
 
     fun clearQueue() {
@@ -525,6 +648,8 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             whisperContext?.release()
             whisperContext = null
             stopPlayback()
+            tts?.stop()
+            tts?.shutdown()
         }
     }
 
