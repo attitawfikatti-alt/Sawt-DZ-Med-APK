@@ -35,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -413,11 +414,17 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             val start = System.currentTimeMillis()
             val rawText = withContext(Dispatchers.IO) {
                 val samples = decodeWaveFile(file)
-                if (samples.isEmpty()) "" else (whisperContext?.transcribeData(samples)?.trim() ?: "")
+                if (samples.isEmpty()) "" else {
+                    withTimeoutOrNull(25_000L) {
+                        whisperContext?.transcribeData(samples, printTimestamp = false)?.trim()
+                    } ?: "[TIMEOUT]"
+                }
             }
             val elapsed = System.currentTimeMillis() - start
 
-            if (rawText.isBlank() || rawText.contains("[BLANK_AUDIO]")) {
+            if (rawText == "[TIMEOUT]") {
+                printMessage("انتهت مهلة المعالجة (25 ثانية)، أعد تسجيل جملة أقصر.\n")
+            } else if (rawText.isBlank() || rawText.contains("[BLANK_AUDIO]")) {
                 printMessage("لم يتم التقاط كلام واضح.\n")
             } else {
                 val callerPrefix = currentCallerNumber?.takeIf { it.isNotBlank() }?.let { "📞 [$it] " } ?: ""
