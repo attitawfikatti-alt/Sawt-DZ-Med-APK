@@ -7,7 +7,7 @@ import java.io.FileReader
 object WhisperCpuConfig {
     val preferredThreadCount: Int
         // Always use at least 2 threads:
-        get() = CpuInfo.getHighPerfCpuCount().coerceAtLeast(2)
+        get() = CpuInfo.getHighPerfCpuCount().coerceIn(2, 4)
 }
 
 private class CpuInfo(private val lines: List<String>) {
