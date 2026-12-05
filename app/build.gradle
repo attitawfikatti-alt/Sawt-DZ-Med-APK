@@ -21,6 +21,17 @@ android {
 
     }
 
+        signingConfigs {
+        release {
+            storeFile file("release.keystore")
+            storePassword "sawtdz2026"
+            keyAlias "sawtdz"
+            keyPassword "sawtdz2026"
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+    }
+
     buildTypes {
         debug {
             externalNativeBuild {
@@ -35,7 +46,7 @@ android {
         }
 
         release {
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
