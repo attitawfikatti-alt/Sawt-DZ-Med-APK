@@ -415,7 +415,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             val rawText = withContext(Dispatchers.IO) {
                 val samples = decodeWaveFile(file)
                 if (samples.isEmpty()) "" else {
-                    withTimeoutOrNull(25_000L) {
+                    withTimeoutOrNull(90_000L) {
                         whisperContext?.transcribeData(samples, printTimestamp = false)?.trim()
                     } ?: "[TIMEOUT]"
                 }
