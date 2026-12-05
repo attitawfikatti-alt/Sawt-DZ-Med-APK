@@ -23,8 +23,10 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653"
 
+      - name: Prepare Assets Folder
         run: |
-          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/assets/models
+          touch app/src/main/assets/models/.keep
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
