@@ -413,7 +413,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
         try {
             val start = System.currentTimeMillis()
             val rawText = withContext(Dispatchers.IO) {
-                val samples = decodeWaveFile(file)
+                printMessage("جاري فحص الصوت...\n"); val samples = decodeWaveFile(file); printMessage("جاري التفريغ (${samples.size})...\n")
                 if (samples.isEmpty()) "" else {
                     withTimeoutOrNull(90_000L) {
                         whisperContext?.transcribeData(samples, printTimestamp = false)?.trim()
