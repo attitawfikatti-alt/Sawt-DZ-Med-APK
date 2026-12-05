@@ -23,12 +23,8 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653"
 
-      - name: Download Sawt-DZ v4 Model
         run: |
           mkdir -p app/src/main/assets
-          curl -fL -o app/src/main/assets/ggml-whisper-sawt-dz-v4-q5_1.bin \
-            "https://huggingface.co/Termuxphone/whisper-small-sawt-dz-v4/resolve/main/ggml-whisper-sawt-dz-v4-q5_1.bin"
-          ls -lh app/src/main/assets/ggml-whisper-sawt-dz-v4-q5_1.bin
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
