@@ -1,5 +1,7 @@
 name: Build
-on: [push]
+on:
+  push:
+    branches: [ main ]
 permissions:
   contents: write
 jobs:
@@ -15,9 +17,9 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653"
           mkdir -p app/src/main/assets/models && touch app/src/main/assets/models/.keep
-          chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/*.apk Sawt-DZ-Med-LITE.apk
+          chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/*.apk Sawt-DZ-Med-v1.0.2.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-lite
-          files: Sawt-DZ-Med-LITE.apk
+          tag_name: v1.0.2
+          files: Sawt-DZ-Med-v1.0.2.apk
