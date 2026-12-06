@@ -15,10 +15,12 @@ jobs:
           distribution: "temurin"
       - run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653"
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653" "build-tools;34.0.0"
           mkdir -p app/src/main/assets/models && touch app/src/main/assets/models/.keep
-          chmod +x gradlew && ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/*.apk Sawt-DZ-Med-v1.0.2.apk
+          chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias sawtdz -storepass 123456 -keypass 123456 -dname "CN=SawtDZ,O=Med,C=DZ"
+          $ANDROID_HOME/build-tools/34.0.0/zipalign -f -p 4 app/build/outputs/apk/debug/*.apk aligned.apk
+          $ANDROID_HOME/build-tools/34.0.0/apksigner sign --ks release.jks --ks-pass pass:123456 --v1-signing-enabled true --v2-signing-enabled true --out Sawt-DZ-Med-v1.0.2.apk aligned.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.2
