@@ -65,7 +65,7 @@ private class AudioRecordThread(
                     val read = audioRecord.read(buffer, 0, buffer.size)
                     if (read > 0) {
                         for (i in 0 until read) {
-                            allData.add(buffer[i])
+                            allData.add((buffer[i].toInt() * 4).coerceIn(-32768, 32767).toShort())
                         }
                     } else {
                         throw java.lang.RuntimeException("audioRecord.read returned $read")

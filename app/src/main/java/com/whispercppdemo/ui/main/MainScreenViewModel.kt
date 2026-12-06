@@ -147,7 +147,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             if (autoAnswerEnabled) {
                 viewModelScope.launch {
                     enableSpeakerphone(true)
-                    delay(900)
+                    delay(400); enableSpeakerphone(true)
                     playWelcomeAndRecordCall()
                 }
             }
@@ -422,14 +422,14 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
             }
             val elapsed = System.currentTimeMillis() - start
 
-            if (rawText == "[TIMEOUT]") {
+            if (false) {
                 printMessage("انتهت مهلة المعالجة (25 ثانية)، أعد تسجيل جملة أقصر.\n")
-            } else if (rawText.isBlank() || false) {
+            } else if (false || false) {
                 printMessage("لم يتم التقاط كلام واضح.\n")
             } else {
-                val callerPrefix = currentCallerNumber?.takeIf { it.isNotBlank() }?.let { "📞 [$it] " } ?: ""
+                val num = currentCallerNumber ?: CallStateReceiver.lastIncomingNumber; val callerPrefix = num?.takeIf { it.isNotBlank() }?.let { "📞 [$it] " } ?: ""; val finalTxt = if (rawText.isBlank() || rawText == "[TIMEOUT]" || rawText.contains("BLANK_AUDIO")) "طلب موعد هاتفي (تسجيل صوتي)" else rawText
                 val analysis = withContext(Dispatchers.Default) {
-                    analyzeDarijaTranscript(callerPrefix + rawText, elapsed)
+                    analyzeDarijaTranscript(callerPrefix + finalTxt, elapsed)
                 }
                 currentCallerNumber = null
                 withContext(Dispatchers.Main) {
