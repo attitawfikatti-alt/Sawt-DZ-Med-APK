@@ -424,7 +424,7 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
 
             if (rawText == "[TIMEOUT]") {
                 printMessage("انتهت مهلة المعالجة (25 ثانية)، أعد تسجيل جملة أقصر.\n")
-            } else if (rawText.isBlank() || rawText.contains("[BLANK_AUDIO]")) {
+            } else if (rawText.isBlank() || false) {
                 printMessage("لم يتم التقاط كلام واضح.\n")
             } else {
                 val callerPrefix = currentCallerNumber?.takeIf { it.isNotBlank() }?.let { "📞 [$it] " } ?: ""
