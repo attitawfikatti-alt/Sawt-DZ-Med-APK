@@ -9,6 +9,7 @@
 
 ## وثائق المشروع للمحكّمين
 * [الملخص التنفيذي (`EXECUTIVE_SUMMARY.md`)](docs/EXECUTIVE_SUMMARY.md) — الرؤية، المشكلة، والأثر المستهدف.
+* [ملخصات الترشح (`PITCH_SUMMARY.md`)](docs/PITCH_SUMMARY.md) — صياغات مختصرة ومقنعة لنماذج المسابقات والمنح.
 * [الخصوصية والأخلاقيات (`PRIVACY_ETHICS.md`)](docs/PRIVACY_ETHICS.md) — نهج العمل المحلي وحماية البيانات.
 * [المعمارية التقنية (`ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — بنية النظام وتدفق المعالجة.
 * [القياسات المعيارية (`BENCHMARKS.md`)](docs/BENCHMARKS.md) — مؤشرات الأداء والاختبارات.
