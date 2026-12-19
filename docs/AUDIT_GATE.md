@@ -1,0 +1,23 @@
+## الموثوقية والتدقيق السريري (Clinical Reliability & Audit Gate)
+
+يعتمد **Sawt-DZ Med** (`com.sawtdz.med`, `Sawt-DZ-Med-v1.0.6.apk`) على بوابة فرز ورقابة جودة قبل التصدير (`triage_gate`) تفصل المواعيد المؤكدة للمشاركة اليومية (WhatsApp/Messenger/Excel) عن الحالات منخفضة الثقة وطابور المراجعة البشرية، مع الحفاظ الكامل على سلامة مرجع التطبيع `med_normalizer_v05.1_bundle.tar.gz` دون تعديل.
+
+### نتائج التدقيق على `bench_v02_native16k_20261219_165347` (149 سجلاً)
+
+| المسار الرقابي | العدد | سياسة المشاركة / الإجراء |
+|---|---:|---|
+| `TRIAGE_33` (`NORMAL`) | 69 | جاهز للمشاركة (`share_ready = 1`) عبر قراءة `mode=ro` |
+| `TRIAGE_33_LOW_CONF` (`LOW`) | 62 | محتجز تلقائياً (`share_ready = 0`) لمنع التوجيه المتسرع |
+| `NEEDS_HUMAN_REVIEW` | 18 | طابور مراجعة بشرية منفصل؛ يشمل عزل `ADB_V02_0094` مع حفظ `cardiology_palpitation_exertion` في `triage_shadow_audit` (`SHADOW_AUDIT_ONLY`) |
+
+### بيان التحقق والمطابقة على Google Drive (`gdrive:Sawt-DZ-Med/normalizer_v05_staging/`)
+
+تمت مطابقة بصمات SHA-256 بنسبة **5/5** عبر `staging_gate_manifest.sha256`:
+
+* `med_normalizer_v05.2_evidence.tar.gz` — `dc3fd7000dca08bd0317973d4058ee738f19f2c85285908e25d195c087aa2fea`
+* `triage_gate_preview.jsonl` — `11de24def41fa8a72ee6cdc86d1fe1983bd261d2c91e4ce0dc2b770a7a94a606`
+* `triage_gate_preview.sqlite3` — `3a3ff1fc864f074631df760e3f026d78411706ec820d3a6fcb50db389d4e553c`
+* `triage_export_gate.py` — `d291093333643ee13f6b5d2331e28f935b5ca7a063db4284888f0f860b2856da`
+* `review_queue_preview.json` — `b18afd1cbe181cf4ac0a509c52f205576cc7e5618aafd3b22305d5f490018213`
+
+> **ملاحظة للجان التحكيم (HPA `FD-450` / South Summit Brazil 2027):** تبقى وسوم الظل وملفات التوافق (`v05_2_lexicon_aliases.json`) معزولة عن أصول التطبيق (`assets/sawt_dz_med_lexicon.json`)، ولا يُصدَّر إلى القوائم الخارجية سوى السجلات التي تستوفي `share_ready = 1 AND confidence_level = 'NORMAL'`.
