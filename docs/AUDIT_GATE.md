@@ -33,3 +33,4 @@
 - **SHA-256**: `68b8c898750221a1abdecc475b1dd9d33a03423f6d17583261305d856a2a4ce4`
 - **Manifest**: `versionCode=106`, `versionName=1.0.6` (verified via `aapt2 dump badging` and `dumpsys package com.sawtdz.med`)
 - **Install Path**: `pm install -r -d -S` piped via `rish`
+287723af945fbc9e3e8a7c94a990826a933bcf0bab246786dbb2bb932c54e79a  /sdcard/Download/Sawt-DZ-Med-v1.0.6.apk
