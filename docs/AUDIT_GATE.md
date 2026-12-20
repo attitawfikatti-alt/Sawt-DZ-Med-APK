@@ -71,3 +71,9 @@
 - 4afbbe0a6727d1668a58545f1b85aa31756959c84283bada3d6793f95b39ce3f  eval_out/wer_cer_v02_dedup.json
 - eba2562abd61cd89d0d2f20afd735e04044ee9ea093ccb50606310f36034d243  eval_out/hyps_v02_dedup_base.jsonl
 - 75be104b36c8a10818b905fb07892f533ac854e27ffa332208dbc1bb26123d18  eval_out/cmp_v02_dedup_base_vs_v4.json
+
+## v03 Staging Audit (2026-12-21)
+- **Dataset:** 120 samples (50 medical, 70 general), 0 duplicates, 0 conflicts, 0 overlap with locked v02 (a1bbaef), locked via ~/staging_norm_v03/meta/v03_locked_sha256.txt and SHA256SUMS.txt (8 verified files).
+- **sawt_v4_q5_1 (ggml-whisper-sawt-dz-v4-q5_1.bin):** Overall 60.12% raw WER / 58.57% norm WER (1443.96s, avg 12.03s/clip) — medical: 1.65% norm WER (0.42% norm CER); general: 93.16% norm WER (47.28% norm CER).
+- **base_v03 (ggml-base.bin):** Overall 72.90% raw WER / 72.07% norm WER (1357.61s, avg 11.31s/clip) — medical: 40.38% norm WER (19.17% norm CER); general: 91.32% norm WER (45.32% norm CER).
+- **Drive sync:** gdrive:Sawt-DZ-Med/v03_eval/ (SHA256SUMS.txt, summary_v03_sawt_v4_q5_1.json, summary_v03_base_v03.json).
