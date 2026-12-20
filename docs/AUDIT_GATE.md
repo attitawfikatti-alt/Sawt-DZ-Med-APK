@@ -27,3 +27,9 @@
 - **SHA-256**: `ac3d77af2a2d2bc755a8ec6197bd44a03c9d220d9379db6f97be833f3c261f6c`
 - **Manifest Constraint**: `versionCode=1`, `versionName=1.0.0` (verified via `aapt2 dump badging` and `dumpsys package com.sawtdz.med`)
 - **Install Path**: `pm install -r -d -S` piped via `rish` (bypassing SELinux `u:object_r:fuse:s0` read denial on `/sdcard/Download`)
+
+<!-- APK_GATE_v1.0.6_SYNCED:68b8c898750221a1abdecc475b1dd9d33a03423f6d17583261305d856a2a4ce4 -->
+- **Artifact**: `Sawt-DZ-Med-v1.0.6.apk` (run `50605070053`, commit `725a7f3`)
+- **SHA-256**: `68b8c898750221a1abdecc475b1dd9d33a03423f6d17583261305d856a2a4ce4`
+- **Manifest**: `versionCode=106`, `versionName=1.0.6` (verified via `aapt2 dump badging` and `dumpsys package com.sawtdz.med`)
+- **Install Path**: `pm install -r -d -S` piped via `rish`
