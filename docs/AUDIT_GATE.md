@@ -34,3 +34,4 @@
 - **Manifest**: `versionCode=106`, `versionName=1.0.6` (verified via `aapt2 dump badging` and `dumpsys package com.sawtdz.med`)
 - **Install Path**: `pm install -r -d -S` piped via `rish`
 287723af945fbc9e3e8a7c94a990826a933bcf0bab246786dbb2bb932c54e79a  /sdcard/Download/Sawt-DZ-Med-v1.0.6.apk
+- 2026-12-20: Uploaded `~/staging_norm/SHA256SUMS.txt` to `gdrive:Sawt-DZ-Med/normalizer_v05_staging/` and verified `med_darja_rules.py` (`c564016ffa46fa1055424e10f6495b40d11cc72fefd759728dc1dc1055d7aed4`).
