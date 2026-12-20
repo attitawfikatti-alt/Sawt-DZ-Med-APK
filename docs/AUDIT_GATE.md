@@ -21,3 +21,9 @@
 * `review_queue_preview.json` — `b18afd1cbe181cf4ac0a509c52f205576cc7e5618aafd3b22305d5f490018213`
 
 > **ملاحظة للجان التحكيم (HPA `FD-450` / South Summit Brazil 2027):** تبقى وسوم الظل وملفات التوافق (`v05_2_lexicon_aliases.json`) معزولة عن أصول التطبيق (`assets/sawt_dz_med_lexicon.json`)، ولا يُصدَّر إلى القوائم الخارجية سوى السجلات التي تستوفي `share_ready = 1 AND confidence_level = 'NORMAL'`.
+
+<!-- APK_GATE_v1.0.6:ac3d77af2a2d2bc755a8ec6197bd44a03c9d220d9379db6f97be833f3c261f6c -->
+- **Artifact**: `Sawt-DZ-Med-v1.0.6.apk` (run `50598856153`, 44,602,687 bytes)
+- **SHA-256**: `ac3d77af2a2d2bc755a8ec6197bd44a03c9d220d9379db6f97be833f3c261f6c`
+- **Manifest Constraint**: `versionCode=1`, `versionName=1.0.0` (verified via `aapt2 dump badging` and `dumpsys package com.sawtdz.med`)
+- **Install Path**: `pm install -r -d -S` piped via `rish` (bypassing SELinux `u:object_r:fuse:s0` read denial on `/sdcard/Download`)
