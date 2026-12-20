@@ -35,3 +35,10 @@
 - **Install Path**: `pm install -r -d -S` piped via `rish`
 287723af945fbc9e3e8a7c94a990826a933bcf0bab246786dbb2bb932c54e79a  /sdcard/Download/Sawt-DZ-Med-v1.0.6.apk
 - 2026-12-20: Uploaded `~/staging_norm/SHA256SUMS.txt` to `gdrive:Sawt-DZ-Med/normalizer_v05_staging/` and verified `med_darja_rules.py` (`c564016ffa46fa1055424e10f6495b40d11cc72fefd759728dc1dc1055d7aed4`).
+
+## v02 Staging Audit (2026-12-20)
+- Remote: `gdrive:Sawt-DZ-Med/normalizer_v06_staging/`
+- Samples: 174 (MISSING_WAV=0, changed=60)
+- f1d92d59d27b46ed9163d723c942fd639a42eb509b00ad82f5b6bdabc534448f  gold_seed_v02_candidate.jsonl
+- 02e0e046b599dd64ac2f3dd0ac5d3e6d92f262ff60533b653b6ce0c7d74cf7a3  eval_out/raw_v02.jsonl
+- 112c18ec869d748b6205ddf940bea7b9df38f7a39300224ace2d0d26171d61b4  eval_out/norm_v02.jsonl
