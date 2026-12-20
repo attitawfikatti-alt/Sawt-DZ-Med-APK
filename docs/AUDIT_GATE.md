@@ -55,3 +55,19 @@
 - 70329d66b44b966dbdcb87c6f3a4b7f20e6b69d934fa319ed1c65dda207cb0dd  eval_out/hyps_v02_dedup_audio.jsonl
 - abb509ec70c9b1ab61e92c17b38d30d571e474684896d1aa6f5e7e37fcdc588d  eval_out/quarantine_v02_dup_audio.jsonl
 - 4afbbe0a6727d1668a58545f1b85aa31756959c84283bada3d6793f95b39ce3f  eval_out/wer_cer_v02_dedup.json
+
+## v02 Dedup Base vs v4 Comparison (2026-12-20)
+- Dataset: v02_dedup_audio_54 (unique_audio=54, quarantined_dup=115, seed_no_wav=5)
+- sawt-dz-v4-q5_1: raw WER 88.78% / CER 62.49% | norm WER 88.37% / CER 61.84%
+- ggml-base.bin: raw WER 98.16% / CER 70.93% | norm WER 97.55% / CER 69.78%
+- Delta (base - v4 norm): WER +9.18, CER +7.94 (v4 ahead)
+- f1d92d59d27b46ed9163d723c942fd639a42eb509b00ad82f5b6bdabc534448f  gold_seed_v02_candidate.jsonl
+- 02e0e046b599dd64ac2f3dd0ac5d3e6d92f262ff60533b653b6ce0c7d74cf7a3  eval_out/raw_v02.jsonl
+- 112c18ec869d748b6205ddf940bea7b9df38f7a39300224ace2d0d26171d61b4  eval_out/norm_v02.jsonl
+- 46ab4805e5b1a831743969a2794a1de91732d6c332b20c6ecfefc2d4189f230f  eval_out/hyps_v02_full.jsonl
+- 3986f171f408733eafc6b5f8bbe5c5699e4374c1ad78cdf365c9a41186bc0d5f  eval_out/wer_cer_v02_full.json
+- 70329d66b44b966dbdcb87c6f3a4b7f20e6b69d934fa319ed1c65dda207cb0dd  eval_out/hyps_v02_dedup_audio.jsonl
+- abb509ec70c9b1ab61e92c17b38d30d571e474684896d1aa6f5e7e37fcdc588d  eval_out/quarantine_v02_dup_audio.jsonl
+- 4afbbe0a6727d1668a58545f1b85aa31756959c84283bada3d6793f95b39ce3f  eval_out/wer_cer_v02_dedup.json
+- eba2562abd61cd89d0d2f20afd735e04044ee9ea093ccb50606310f36034d243  eval_out/hyps_v02_dedup_base.jsonl
+- 75be104b36c8a10818b905fb07892f533ac854e27ffa332208dbc1bb26123d18  eval_out/cmp_v02_dedup_base_vs_v4.json
