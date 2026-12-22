@@ -19,10 +19,12 @@
 * راجع [سياسة الأمان (`SECURITY.md`)](SECURITY.md) وملف [الترخيص (`LICENSE`)](LICENSE).
 
 ## الروابط والإنجازات
-* **إصدار التطبيق:** نسخة `v1.0.6` (`com.sawtdz.med`) متاحة عبر إصدارات المستودع على GitHub.
+* **إصدار التطبيق:** نسخة `v1.0.8` (`com.sawtdz.med`) متاحة عبر إصدارات المستودع على GitHub.
 * **مستودع الكود والتوثيق:** [attitawfikatti-alt/Sawt-DZ-Med-APK](https://github.com/attitawfikatti-alt/Sawt-DZ-Med-APK)
 * **النماذج والعروض التوضيحية:** راجع حساب المشروع على Hugging Face (`Termuxphone`) للاطلاع على النماذج والتجارب المرتبطة.
 * **التركيز والأثر:** تشغيل محلي كامل (`Offline-First`) بدون إنترنت لحماية الخصوصية، ودعم الدارجة الجزائرية و33 فئة طبية في البيئات منخفضة الموارد.
 * [إثبات البيانات وتغطية اللهجات (`DATA_PROVENANCE.md`)](docs/DATA_PROVENANCE.md) — الأرقام الموثّقة للرصيد الصوتي والنصي وروابط التحقق.
 
 - [Clinical Reliability & Audit Gate](docs/AUDIT_GATE.md)
+
+- Release: `v1.0.8` — [Sawt-DZ-Med-v1.0.8.apk](https://github.com/attitawfikatti-alt/Sawt-DZ-Med-Source/releases/download/v1.0.8/Sawt-DZ-Med-v1.0.8.apk) (`sha256:f449cd6f5870e8bb66a1f79930134752342824f3821178534eacda2eb764927e`)
