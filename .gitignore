@@ -3,3 +3,4 @@
 *.apk
 build/
 .gradle/
+*.jks
